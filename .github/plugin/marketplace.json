@@ -1,0 +1,24 @@
+{
+  "name": "coffeesoft",
+  "owner": {
+    "name": "Coffeesoft.Dev"
+  },
+  "metadata": {
+    "description": "Private catalog of Copilot plugins, MCP servers, and skills for CoffeesoftDotDev members.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "mslearn",
+      "source": "./plugins/mslearn",
+      "description": "Microsoft Learn MCP server: search and fetch official Microsoft and Azure documentation and code samples.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Coffeesoft.Dev"
+      },
+      "homepage": "https://learn.microsoft.com/training/support/mcp",
+      "keywords": ["mcp", "microsoft-learn", "docs", "azure"],
+      "category": "mcp"
+    }
+  ]
+}

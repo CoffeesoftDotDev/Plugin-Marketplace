@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mslearn",
+  "version": "1.0.0",
+  "description": "Microsoft Learn MCP server: search and fetch official Microsoft and Azure documentation and code samples.",
+  "author": {
+    "name": "Coffeesoft.Dev"
+  },
+  "homepage": "https://learn.microsoft.com/training/support/mcp",
+  "repository": "https://github.com/CoffeesoftDotDev/Plugin-Marketplace",
+  "keywords": ["mcp", "microsoft-learn", "docs", "azure"]
+}
