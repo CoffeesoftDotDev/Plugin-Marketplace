@@ -1,0 +1,40 @@
+name: Validate marketplace
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          fail=0
+          for f in $(git ls-files '*.json'); do
+            jq empty "$f" || { echo "::error file=$f::Invalid JSON"; fail=1; }
+          done
+
+          m=.github/plugin/marketplace.json
+          jq -e '.name and .owner.name and (.plugins | type == "array")' "$m" > /dev/null \
+            || { echo "::error file=$m::Missing name, owner.name or plugins"; fail=1; }
+
+          while IFS=$'\t' read -r name version src; do
+            dir="${src#./}"
+            [ -d "$dir" ] || { echo "::error file=$m::Plugin '$name': source '$src' not found"; fail=1; continue; }
+            p="$dir/plugin.json"
+            [ -f "$p" ] || { echo "::error file=$p::Missing plugin.json"; fail=1; continue; }
+            pname=$(jq -r '.name' "$p"); pver=$(jq -r '.version // ""' "$p")
+            [ "$pname" = "$name" ] || { echo "::error file=$p::name '$pname' != marketplace entry '$name'"; fail=1; }
+            [ "$pver" = "$version" ] || { echo "::error file=$p::version '$pver' != marketplace entry '$version'"; fail=1; }
+          done < <(jq -r '.plugins[] | select(.source | type == "string") | [.name, (.version // ""), .source] | @tsv' "$m")
+
+          exit $fail
