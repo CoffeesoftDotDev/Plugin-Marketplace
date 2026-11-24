@@ -2,6 +2,8 @@
 
 Private GitHub Copilot plugin marketplace for **CoffeesoftDotDev** members: MCP servers, skills, and plugins.
 
+The [marketplace background](docs/marketplace-background.md) records the original decisions and research.
+
 ## Use the marketplace
 
 Requires read access to this private repository (your `gh`/Copilot login must be a CoffeesoftDotDev member).
