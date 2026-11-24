@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "documentation",
+  "version": "1.0.0",
+  "description": "Documentation agents for keeping repository READMEs and walkthroughs aligned with code changes.",
+  "author": {
+    "name": "Coffeesoft.Dev"
+  },
+  "repository": "https://github.com/CoffeesoftDotDev/Plugin-Marketplace",
+  "keywords": ["documentation", "readme", "agents"]
+}

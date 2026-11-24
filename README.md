@@ -26,6 +26,7 @@ copilot plugin update mslearn
 | Plugin | Type | Description |
 |---|---|---|
 | [mslearn](plugins/mslearn) | MCP (HTTP) | Microsoft Learn documentation search, fetch, and code samples |
+| [documentation](plugins/documentation) | Agent | Reconcile READMEs and documentation with repository changes |
 
 ## Publish a plugin
 
@@ -33,6 +34,7 @@ copilot plugin update mslearn
    - `plugin.json`: metadata with `$schema`, `name`, `version`
    - `mcp.json`: optional MCP servers under `mcpServers`
    - `skills/<skill>/SKILL.md`: optional skills
+   - `com.github.copilot/agents/<agent>.agent.md`: optional Copilot CLI agents
 2. Add an entry to [`.github/plugin/marketplace.json`](.github/plugin/marketplace.json) with the same `name` and `version`.
 3. Open a pull request. The **Validate marketplace** workflow checks the manifests, and a code owner approves the merge.
 
