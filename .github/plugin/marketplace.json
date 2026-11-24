@@ -19,6 +19,17 @@
       "homepage": "https://learn.microsoft.com/training/support/mcp",
       "keywords": ["mcp", "microsoft-learn", "docs", "azure"],
       "category": "mcp"
+    },
+    {
+      "name": "documentation",
+      "source": "./plugins/documentation",
+      "description": "Documentation agents for keeping repository READMEs and walkthroughs aligned with code changes.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Coffeesoft.Dev"
+      },
+      "keywords": ["documentation", "readme", "agents"],
+      "category": "agents"
     }
   ]
 }
