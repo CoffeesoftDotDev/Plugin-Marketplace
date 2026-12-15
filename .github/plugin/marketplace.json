@@ -9,7 +9,7 @@
   },
   "plugins": [
     {
-      "name": "hve-core",
+      "name": "hve-core-3.3.0",
       "description": "All HVE Core workflows, agents, skills, rules, and canvases. Choose this plugin instead of combining it with focused HVE plugins.",
       "version": "3.3.0",
       "source": {
@@ -20,7 +20,7 @@
       }
     },
     {
-      "name": "hve-core",
+      "name": "hve-core-3.2.2",
       "description": "Full bundle of all stable HVE Core agents, prompts, instructions, and skills",
       "version": "3.2.2",
       "source": {
