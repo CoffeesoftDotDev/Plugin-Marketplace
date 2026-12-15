@@ -10,13 +10,24 @@
   "plugins": [
     {
       "name": "hve-core",
-      "description": "HVE Core Research, Plan, Implement, and Review workflow with Git commit, merge, setup, and pull request prompts",
+      "description": "All HVE Core workflows, agents, skills, rules, and canvases. Choose this plugin instead of combining it with focused HVE plugins.",
+      "version": "3.3.0",
+      "source": {
+        "source": "github",
+        "repo": "microsoft/hve-core",
+        "ref": "main",
+        "path": "."
+      }
+    },
+    {
+      "name": "hve-core-all",
+      "description": "Full bundle of all stable HVE Core agents, prompts, instructions, and skills",
       "version": "3.2.2",
       "source": {
         "source": "github",
         "repo": "microsoft/hve-core",
         "ref": "hve-core-v3.2.2",
-        "path": "plugins/hve-core"
+        "path": "plugins/hve-core-all"
       }
     },
     {
