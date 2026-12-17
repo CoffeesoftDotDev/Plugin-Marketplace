@@ -46,4 +46,4 @@ Supported arguments:
 - `target`: SharePoint/OneDrive URL, local `.pptx`, or Python generator script
 - `forbid`: optional extra forbidden terms to block across slides and speaker notes
 
-The skill is sourced from [Justrebl/HVE-Presentations](https://github.com/Justrebl/HVE-Presentations/tree/d309ee1/.github/skills/tech-deck-builder).
+The skill is sourced from [Justrebl/HVE-Presentations](https://github.com/Justrebl/HVE-Presentations/tree/1c70d78/.github/skills/tech-deck-builder).

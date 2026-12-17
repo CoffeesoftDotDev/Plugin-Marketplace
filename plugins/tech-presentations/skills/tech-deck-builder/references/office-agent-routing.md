@@ -25,7 +25,7 @@ When signals conflict (for example, a user asks for both an organization templat
 
 When routing to the host's native PowerPoint plugin (`create-presentation` / `edit-presentation`):
 
-1. **Verify live readiness first:** Call `powerpoint_account_status` before document operations. Confirm the account is `connected`; if disconnected or sign-in is required, follow the host sign-in flow without collecting credentials or guessing accounts. If Office is unavailable or the user declines sign-in, fall back cleanly to `engine=python` when local output satisfies the request.
+1. **Verify live readiness first:** Call `powerpoint_account_status` before document operations. Confirm the account is `connected`; if disconnected or sign-in is required, follow the host sign-in flow without collecting credentials or guessing accounts. On an explicit `engine=powerpoint-agent` request, if `powerpoint-agent` remains unavailable or the user declines sign-in, stop with `Blocked` (do not silently pivot to Python). Only during `engine=auto` pre-routing (before entering an Office call), or after explicit user confirmation to switch locally, select `engine=python` when local output satisfies the request.
 2. **Preserve prompt intent verbatim (create & edit):**
    * For new decks, call `generate_powerpoint_presentation` once with the user's complete request and still-applicable constraints. Do not pre-author a rigid slide-by-slide outline, exact copy, or layout script ahead of the call.
    * For existing SharePoint/OneDrive URLs, call `edit_powerpoint_presentation` once with `artifactUrl` and the user's edit constraints (including what must remain unchanged).
