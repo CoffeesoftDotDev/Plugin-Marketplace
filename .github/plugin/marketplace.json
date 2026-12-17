@@ -56,12 +56,12 @@
     {
       "name": "tech-presentations",
       "source": "./plugins/tech-presentations",
-      "description": "Skills for building, stage-cleaning, translating (EN/FR), deriving variants from, auditing, and packaging customer-facing technical PowerPoint decks with python-pptx.",
+      "description": "Skills for building, editing, stage-cleaning, translating (EN/FR), deriving variants from, auditing, bridging to PowerPoint Web canvas, and packaging customer-facing technical PowerPoint decks — routing between Microsoft native PowerPoint Agent and python-pptx.",
       "version": "0.1.0",
       "author": {
         "name": "Coffeesoft.Dev"
       },
-      "keywords": ["presentations", "powerpoint", "pptx", "python-pptx", "skills"],
+      "keywords": ["presentations", "powerpoint", "pptx", "python-pptx", "powerpoint-agent", "skills"],
       "category": "skills"
     }
   ]
