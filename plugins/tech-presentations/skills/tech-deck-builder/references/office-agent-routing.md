@@ -12,11 +12,11 @@ Choose one engine per invocation before authoring any slides:
 
 | Need or signal | Preferred engine | Reason |
 |---|---|---|
-| Official **organization templates / Brand Kits**, executive pitch, or rapid visual draft | `powerpoint-agent` | Native template picker dialog, Brand Kit strict adherence, and speaker-notes template steering without coding shapes |
+| Official **organization templates / Brand Kits**, or **`L100-200` (`bdm`/`tpm`)** executive pitches needing org branding / Work IQ speed without Git reproducibility | `powerpoint-agent` | Native template picker dialog, Brand Kit strict adherence, and speaker-notes template steering without coding shapes |
 | Grounding from **Microsoft 365 Work IQ** (emails, meetings, Teams chats, SharePoint) + live OneDrive/SharePoint sharing | `powerpoint-agent` | Native tenant-scoped grounding respecting sensitivity labels and instant collaboration link |
 | Live **WYSIWYG side-by-side editing** inside Copilot App | `powerpoint-agent` | `open_powerpoint_canvas` (`powerpoint-canvas`) embeds the editable PowerPoint Web editor (`view` compact / `edit` full ribbon) |
 | **Git-versioned reproducible decks**, multi-variant suites (`34 -> 32` renumbering), or synchronized EN/FR parity | `python` | Diffable portable `python-pptx` generators (`REPO_ROOT`, lockstep `SLIDE_SOURCES`, `build_all_pptx.py`) |
-| **Pixel-exact architecture diagrams**, monospace code cards, `/skill` kickstart chips, dark-theme hyperlink XML, or **deterministic CI hygiene gates** | `python` | Full coordinate control + 11 automated TrueType/EMU/customer-facing gates via `scripts/audit_deck.py` |
+| **`L300-400` (`arch`/`dev`)** pixel-exact architecture diagrams, monospace code cards, `/skill` kickstart chips, dark-theme hyperlink XML, or **deterministic CI hygiene gates** | `python` | Full coordinate control + 11 automated TrueType/EMU/customer-facing gates via `scripts/audit_deck.py` |
 | **Offline / local-only** environment or tenant without a paid M365 Copilot license + Anthropic models enabled | `python` | Runs strictly locally with Python 3.11+, `python-pptx`, and `Pillow` with zero cloud upload |
 
 When signals conflict (for example, a user asks for both an organization template and a Git-reproducible script), ask one concise clarifying question rather than silently guessing.
@@ -27,7 +27,7 @@ When routing to the host's native PowerPoint plugin (`create-presentation` / `ed
 
 1. **Verify live readiness first:** Call `powerpoint_account_status` before document operations. Confirm the account is `connected`; if disconnected or sign-in is required, follow the host sign-in flow without collecting credentials or guessing accounts. On an explicit `engine=powerpoint-agent` request, if `powerpoint-agent` remains unavailable or the user declines sign-in, stop with `Blocked` (do not silently pivot to Python). Only during `engine=auto` pre-routing (before entering an Office call), or after explicit user confirmation to switch locally, select `engine=python` when local output satisfies the request.
 2. **Preserve prompt intent verbatim (create & edit):**
-   * For new decks, call `generate_powerpoint_presentation` once with the user's complete request and still-applicable constraints. Do not pre-author a rigid slide-by-slide outline, exact copy, or layout script ahead of the call.
+   * For new decks, call `generate_powerpoint_presentation` once with the user's complete request and still-applicable constraints (forwarding explicit `level` and `audience` caller constraints—for example `L100-200 for BDM/TPM` or `L300-400 for Architects/Developers`—plus customer-facing cover hygiene: no `Audience:` label or timeboxing on slide 1, without pre-authoring a rigid slide-by-slide outline, exact copy, or layout script ahead of the call).
    * For existing SharePoint/OneDrive URLs, call `edit_powerpoint_presentation` once with `artifactUrl` and the user's edit constraints (including what must remain unchanged).
 3. **Never mix mutation engines mid-call:** On the `powerpoint-agent` route, do not run local `python-pptx` scripts, OOXML hacks, or shell uploads as a fallback. Let native Office dialogs handle clarifying questions and organization template selection; never answer dialogs on the user's behalf, and never automatically retry an interrupted or uncertain Office mutation.
 4. **Open in `powerpoint-canvas` & honor completion contract:**

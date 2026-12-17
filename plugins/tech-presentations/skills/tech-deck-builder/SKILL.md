@@ -1,7 +1,7 @@
 ---
 name: tech-deck-builder
-description: 'Build, edit, stage-clean, translate (EN/FR), derive renumbered variants from, audit, bridge to PowerPoint Web canvas, and package customer-facing technical PowerPoint decks — routing cleanly between Microsoft native PowerPoint Agent and reproducible python-pptx.'
-argument-hint: '[mode=create|edit|clean|translate|variant|audit|bridge|sync] [engine=auto|powerpoint-agent|python] [theme=dark|light|custom] [lang=en|fr] [target=...]'
+description: 'Build, edit, stage-clean, translate (EN/FR), derive renumbered variants from, audit, bridge to PowerPoint Web canvas, and package customer-facing technical PowerPoint decks calibrated by level (L100-200 / L300-400) and audience (BDM, TPM, Arch, Dev, cross-role) — routing cleanly between Microsoft native PowerPoint Agent and reproducible python-pptx.'
+argument-hint: '[mode=create|edit|clean|translate|variant|audit|bridge|sync] [engine=auto|powerpoint-agent|python] [level=L100-200|L300-400] [audience=bdm|tpm|arch|dev|cross-role] [theme=dark|light|custom] [lang=en|fr] [target=...]'
 license: MIT
 compatibility: 'Native PowerPoint Agent route requires GitHub Copilot App powerpoint-agent plugin + M365 Copilot license. Python route requires Python 3.11+ with python-pptx and Pillow (PIL).'
 user-invocable: true
@@ -24,18 +24,18 @@ Modes compose naturally (for example, `create` + `audit` on `python`, or `create
 | Active mode | Default engine | Write authority | Read only these references (on demand) |
 |---|---|---|---|
 | `create` | `auto` (`powerpoint-agent` or `python`) | OneDrive copy (`powerpoint-agent`) or local generator + `.pptx` (`python`) | Load [references/office-agent-routing.md](references/office-agent-routing.md) to evaluate `auto` or run `powerpoint-agent`; load [references/content-and-hygiene.md](references/content-and-hygiene.md) + [references/visual-system.md](references/visual-system.md) only when `python` is selected |
-| `edit` | `auto` (`powerpoint-agent` or `python`) | SharePoint/OneDrive URL or local `.py` generator | Load [references/office-agent-routing.md](references/office-agent-routing.md) for SharePoint/OneDrive URLs or live Office edits; load [references/visual-system.md](references/visual-system.md) when editing a `.py` generator |
+| `edit` | `auto` (`powerpoint-agent` or `python`) | SharePoint/OneDrive URL or local `.py` generator | Load [references/office-agent-routing.md](references/office-agent-routing.md) for SharePoint/OneDrive URLs or live Office edits; load [references/visual-system.md](references/visual-system.md) (and [references/content-and-hygiene.md](references/content-and-hygiene.md) when recalibrating `level`/`audience` or content/notes) for `.py` generators |
 | `bridge` | `powerpoint-agent` | Separate OneDrive copy (never modifies local `.pptx`) | [references/office-agent-routing.md](references/office-agent-routing.md) |
 | `clean` | `python` | Approved generator & `.pptx` output | [references/content-and-hygiene.md](references/content-and-hygiene.md), [references/visual-system.md](references/visual-system.md) |
 | `translate` | `python` | Approved target-language generator & `.pptx` | [references/visual-system.md](references/visual-system.md), [references/variants-and-packaging.md](references/variants-and-packaging.md) |
-| `variant` | `python` | Approved variant generator & `.pptx` | [references/variants-and-packaging.md](references/variants-and-packaging.md) |
+| `variant` | `python` | Approved variant generator & `.pptx` | [references/variants-and-packaging.md](references/variants-and-packaging.md) (add [references/content-and-hygiene.md](references/content-and-hygiene.md) when recalibrating `level`/`audience`) |
 | `audit` | `python` | Read-only | Run `<skill-base-dir>/scripts/audit_deck.py` directly; read [references/content-and-hygiene.md](references/content-and-hygiene.md) only if interpreting a policy rule |
 | `sync` | `python` | Approved repository checkout | [references/variants-and-packaging.md](references/variants-and-packaging.md) |
 
 ## Architectural Invariants
 
 1. **Choose one engine per invocation (never mix mid-call):** Route org-template, Brand-Kit, M365 Work IQ-grounded, or live-canvas requests to `powerpoint-agent` (preserving user prompts verbatim without pre-authored outlines or Python fallbacks). Route Git-versioned, pixel-exact, multi-variant EN/FR, offline, or CI-audited decks to `python`. Use `mode=bridge` explicitly when uploading a local `.pptx` to OneDrive for `powerpoint-canvas`.
-2. **100% customer-facing slides:** Zero on-slide timeboxing (`60 min`, `10 min`, `3 min`, `10-15m`), zero cover audience pills/blocks, zero presenter tips on slides, zero on-slide `Source:` footers, zero real customer names, zero internal URLs (`eng.ms`, SharePoint), and zero defunct links. Keep all pacing cues, spoken talk tracks, Q&A prep, full CLI argument hints, and verified public `https://` source URLs exclusively in **speaker notes**.
+2. **100% customer-facing slides & audience-calibrated depth:** Zero on-slide timeboxing (`60 min`, `10 min`, `3 min`, `10-15m`), zero cover audience pills/blocks, zero presenter tips on slides, zero on-slide `Source:` footers, zero real customer names, zero internal URLs (`eng.ms`, SharePoint), and zero defunct links. Use `level` (`L100-200` vs. `L300-400`) and `audience` (`bdm`, `tpm`, `arch`, `dev`, `cross-role`) to calibrate technical depth, code/CLI density, slide count, and speaker-note Q&A—never print an `Audience:` block on the cover canvas. Keep all pacing cues, spoken talk tracks, Q&A prep, full CLI argument hints, and verified public `https://` source URLs exclusively in **speaker notes**.
 3. **Scannable stage-cleaned cards (`python` route):** Inside cards, use single-line bold lead-in bullets (`("Lead:", " concise phrase")`) rather than multi-line prose paragraphs. Move nuance and spoken framing into speaker notes.
 4. **Code-driven layout & dynamic numbering (`python` route):** Never hand-edit XML or rely on PowerPoint COM (`POWERPNT.EXE`) when PowerPoint may be open. Generate decks from deterministic Python scripts using dynamic `len(prs.slides)` badges (`02`..`NN`, Appendix Splashscreen, `A1`..`AN`) and verify every build with `<skill-base-dir>/scripts/audit_deck.py`.
 5. **Lockstep variant updates (`python` route):** When removing, inserting, or reordering slides (`variant` mode), update all four coupled structures together: (a) slide code blocks, (b) `SLIDE_SOURCES` integer keys (`1..N`), (c) speaker-note internal slide cross-references (such as `Slides 15-16` or S01 pacing ranges), and (d) chronological timestamps in notes.
@@ -44,8 +44,8 @@ Modes compose naturally (for example, `create` + `audit` on `python`, or `create
 
 ## Execution Flow
 
-1. **Resolve scope, engine & baseline:** Identify `mode`, `engine` (`auto`, `powerpoint-agent`, or `python`), `theme` (`dark` default, `light`, or `custom`), `lang` (`en` or `fr`), target deck/URL/generator paths, and extra `--forbid` terms.
-   * For `create`/`edit` with `engine=auto`, consult [references/office-agent-routing.md](references/office-agent-routing.md): select `powerpoint-agent` when the user wants organization templates/Brand Kits, M365 Work IQ grounding, SharePoint/OneDrive URL edits, or live PowerPoint Web editing and the plugin is connected; select `python` when Git reproducibility, pixel-exact technical diagrams, multi-variant EN/FR parity, offline output, or deterministic `audit_deck.py` gates are required.
+1. **Resolve scope, audience, engine & baseline:** Identify `mode`, `engine` (`auto`, `powerpoint-agent`, or `python`), `level` (`L100-200` or `L300-400`), `audience` (`bdm`, `tpm`, `arch`, `dev`, `cross-role`, or comma-separated roles), `theme` (`dark` default, `light`, or `custom`), `lang` (`en` or `fr`), target deck/URL/generator paths, and extra `--forbid` terms.
+   * For `create`/`edit` with `engine=auto`, consult [references/office-agent-routing.md](references/office-agent-routing.md): factor in `level` and `audience` alongside workflow signals—selecting `powerpoint-agent` when the user wants organization templates/Brand Kits, M365 Work IQ grounding, SharePoint/OneDrive URL edits, or live PowerPoint Web editing (common for `L100-200` `bdm`/`tpm` decks without Git-reproducibility needs) and the plugin is connected; selecting `python` when Git reproducibility, pixel-exact technical diagrams, code/CLI cards (`L300-400` `arch`/`dev`), multi-variant EN/FR parity, offline output, or deterministic `audit_deck.py` gates are required.
    * For `clean`, `translate`, or `variant`, inspect the existing generator's slide map, `SLIDE_SOURCES`, and speaker-note cross-references first.
 2. **Execute on the selected engine (mutating modes only):**
    * `powerpoint-agent` (`create`, `edit`, `bridge`): Verify `powerpoint_account_status`, invoke the native plugin tool once (`generate_powerpoint_presentation`, `edit_powerpoint_presentation`, or `upload_powerpoint_presentation`) preserving user wording verbatim, and open the returned `artifactUrl`/`webUrl` in `open_powerpoint_canvas` per [references/office-agent-routing.md](references/office-agent-routing.md).
@@ -63,6 +63,8 @@ Modes compose naturally (for example, `create` + `audit` on `python`, or `create
 
 * `mode`: comma-separated subset of `create`, `edit`, `clean`, `translate`, `variant`, `audit`, `bridge`, `sync` (defaults to `create`)
 * `engine`: `auto` (default), `powerpoint-agent` (native Microsoft Office plugin + `powerpoint-canvas`), or `python` (`python-pptx` + `audit_deck.py`)
+* `level`: `L100-200` (strategic/overview depth) or `L300-400` (deep architecture & implementation depth); inferred from prompt or clarified if ambiguous on `create`
+* `audience`: `bdm`, `tpm`, `arch`, `dev`, `cross-role`, or comma-separated combinations (for example `bdm,tpm` or `arch,dev`)
 * `theme`: `dark` (GitHub Dark Primer, default), `light` (GitHub Light), or `custom` (explicit palette/background; Python route)
 * `lang`: `en` (default) or `fr`
 * `target`: SharePoint/OneDrive URL, local `.pptx`, or Python generator script
@@ -79,13 +81,13 @@ Modes compose naturally (for example, `create` + `audit` on `python`, or `create
 
 ## Stop Rules
 
-* Stop and ask the user when engine selection signals conflict, when the source deck for `variant`/`translate` is ambiguous, when repo sync authorization is unclear, or when custom brand tokens/assets are missing.
+* Stop and ask the user when `level` and `audience` are both omitted and cannot be safely inferred on a brand-new `mode=create` request (unless `engine=powerpoint-agent` was explicitly selected, where native Office dialogs clarify), when engine selection signals conflict, when the source deck for `variant`/`translate` is ambiguous, when repo sync authorization is unclear, or when custom brand tokens/assets are missing.
 * Stop with a `Revise` verdict if `<skill-base-dir>/scripts/audit_deck.py` reports unresolved layout, typography, numbering, or customer-facing failures on a `python` build.
 * Stop with `Blocked` if required dependencies are missing (`powerpoint-agent` disconnected/unauthorized on an explicit `engine=powerpoint-agent` request, or `python-pptx`, `Pillow`, or required TrueType system fonts missing on `engine=python`), naming the exact missing prerequisite.
 
 ## Final Response Contract
 
-Lead with the concrete outcome (engine used, decks built/updated, slide count or `artifactUrl`, language, and repo commit SHA if synced), followed by:
+Lead with the concrete outcome (engine used, `level`/`audience` profile when specified, decks built/updated, slide count or `artifactUrl`, language, and repo commit SHA if synced), followed by:
 1. Verification summary:
    * For `python` builds / `audit`: verified metrics from `<skill-base-dir>/scripts/audit_deck.py` (`slides`, `oob`, `title_wraps`, `pill_tight`, `chip_overlaps`, `ovf`, `bad_badges`, `bad_utf`, `forbidden`, `missing_urls`, `missing_kickstart_notes`).
    * For `powerpoint-agent` / `bridge`: linked presentation title (`artifactUrl` / `webUrl`), confirmation that `open_powerpoint_canvas` opened (`structuredContent.powerpointWorkflow.status == "completed"`), user dialog choices when returned, OneDrive copy notice for uploads, and any returned `Sources:` block copied verbatim.
