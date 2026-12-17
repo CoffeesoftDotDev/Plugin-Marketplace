@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tech-presentations",
+  "version": "0.1.0",
+  "description": "Skills for building, stage-cleaning, translating (EN/FR), deriving variants from, auditing, and packaging customer-facing technical PowerPoint decks with python-pptx.",
+  "author": {
+    "name": "Coffeesoft.Dev"
+  },
+  "repository": "https://github.com/CoffeesoftDotDev/Plugin-Marketplace",
+  "license": "MIT",
+  "keywords": ["presentations", "powerpoint", "pptx", "python-pptx", "skills"]
+}

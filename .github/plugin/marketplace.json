@@ -52,6 +52,17 @@
       },
       "keywords": ["documentation", "readme", "agents"],
       "category": "agents"
+    },
+    {
+      "name": "tech-presentations",
+      "source": "./plugins/tech-presentations",
+      "description": "Skills for building, stage-cleaning, translating (EN/FR), deriving variants from, auditing, and packaging customer-facing technical PowerPoint decks with python-pptx.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Coffeesoft.Dev"
+      },
+      "keywords": ["presentations", "powerpoint", "pptx", "python-pptx", "skills"],
+      "category": "skills"
     }
   ]
 }
