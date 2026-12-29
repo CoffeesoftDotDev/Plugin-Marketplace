@@ -29,6 +29,7 @@ copilot plugin update mslearn
 |---|---|---|
 | [mslearn](plugins/mslearn) | MCP (HTTP) | Microsoft Learn documentation search, fetch, and code samples |
 | [documentation](plugins/documentation) | Agent | Reconcile READMEs and documentation with repository changes |
+| [tech-presentations](plugins/tech-presentations) | Skill | Build, edit, clean, translate (EN/FR), audit, and bridge technical PowerPoint decks (PowerPoint Agent + python-pptx) |
 
 ## Publish a plugin
 
