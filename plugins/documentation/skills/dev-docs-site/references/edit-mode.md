@@ -42,13 +42,15 @@ From the repository root, build strictly into a temporary folder outside the rep
 ```powershell
 uv run --no-project --with-requirements <source>/requirements.txt sphinx-build -E -a -W --keep-going -b html <source> <temp-dir>
 python <skill-dir>/scripts/check_site.py <source> --repo .
+python <skill-dir>/scripts/check_links.py <temp-dir> --base-url <publication-url>
 ```
 
+Omit `--base-url` for a site that is not published.
 With a `docs` dependency group, replace the first line's runner with `uv run --frozen --no-default-groups --group docs`. Without `uv`, install the requirements in a temporary virtual environment.
 
 Fix every build warning and check error at its source; never drop `-W` or add warning suppressions to pass. If the build cannot run (no network, no Python), report it as not verified. Likewise, report project tests or commands you could not run (missing dependencies) as unverified; do not install the project to run them without approval.
 
-Then dispatch a fresh read-only subagent, when available, to follow [review-mode.md](review-mode.md) on the result; give it the absolute paths of the skill folder and target. Otherwise follow it yourself and say the review was not independent. Verify the findings, fix the confirmed ones once, and rebuild.
+Then dispatch a fresh read-only subagent, when available, to follow [review-mode.md](review-mode.md) with `issue=none` on the result; give it the absolute paths of the skill folder and target. Otherwise follow it yourself and say the review was not independent. Verify the findings, fix the confirmed ones once, and rebuild.
 
 ## 6. Hand over
 

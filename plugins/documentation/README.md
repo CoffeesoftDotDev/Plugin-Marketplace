@@ -22,7 +22,7 @@ The site uses Sphinx, Furo and MyST on the model of the [Archivist documentation
 /dev-docs-site mode=review
 ```
 
-`edit` creates or updates the site in `docs/` (or `docs-site/` when `docs/` already holds anything else) and verifies it with a strict build. `review` is read-only and checks the site against the model and the code. Optional inputs: `target=`, `source=`, `publish=pages|none`. Building requires Python 3.10+, preferably with [uv](https://docs.astral.sh/uv/).
+`edit` creates or updates the site in `docs/` (or `docs-site/` when `docs/` already holds anything else) and verifies it with a strict build. `review` never changes files: it checks the site against the model and the code, then checks the links and anchors of the built site. When the site is broken, it opens or reuses an issue assigned to GitHub Copilot if your rights allow it (`issue=none` to disable). Optional inputs: `target=`, `source=`, `publish=pages|none`. Building requires Python 3.10+, preferably with [uv](https://docs.astral.sh/uv/).
 
 ## README curator agent
 
