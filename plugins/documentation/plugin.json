@@ -1,11 +1,11 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "documentation",
-  "version": "1.0.0",
-  "description": "Documentation agents for keeping repository READMEs and walkthroughs aligned with code changes.",
+  "version": "1.1.0",
+  "description": "Keep repository READMEs aligned with code changes, and generate or review developer documentation websites.",
   "author": {
     "name": "Coffeesoft.Dev"
   },
   "repository": "https://github.com/CoffeesoftDotDev/Plugin-Marketplace",
-  "keywords": ["documentation", "readme", "agents"]
+  "keywords": ["documentation", "readme", "sphinx", "documentation-site", "agents", "skills"]
 }
