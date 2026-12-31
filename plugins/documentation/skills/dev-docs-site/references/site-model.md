@@ -17,7 +17,7 @@ The contract both modes use. It reproduces the Archivist documentation site.
 .gitignore             contains _build/
 ```
 
-Sphinx + Furo + MyST (`colon_fence`, heading anchors level 3) + sphinx-design + sphinx-copybutton, with the theme options of the template: keyboard navigation, "edit this page" links to the repository, and a light/dark brand color pair. Derive the pair from the project logo or brand when there is one, keeping readable contrast; otherwise keep the template colors.
+Sphinx + Furo + MyST (`colon_fence`, heading anchors level 3) + sphinx-design + sphinx-copybutton, with the theme options of the template: keyboard navigation, "edit this page" links to the repository, and a light/dark brand color pair. Derive the pair from the project logo, brand or app theme when there is one, keeping readable contrast; otherwise keep the template colors.
 
 Without a logo, remove `html_logo`, `html_favicon` and the landing image block. Do not invent one.
 
@@ -57,10 +57,10 @@ The anatomy below is written for a command-line tool. For a web, desktop or mobi
 2. Two or three sentences: what the project does and for whom.
 3. Navigation grid `1 2 3 3`, gutter 3: one card per page with emoji, title, `:link:`, `:link-type: doc` and one sentence.
 4. `## What <project> does`: a second grid of about six unlinked feature cards, each a verb-led title and one sentence.
-5. One section naming the habit a newcomer must know (for example "Preview before anything changes"), with a two-line command example when the project has a safe command and a real one.
+5. One section naming the habit a newcomer must know (for example "Preview before anything changes"), with a two-line command example when the project has a safe command and a real one (for an app, a local command and its production counterpart).
 6. Hidden toctree in page order.
 
-**`getting-started.md`**: `Requirements` bullets; numbered first run with the safe or read-only command first, an `important` admonition on what it does and does not change, then the real run; `Install`; `Next steps` bullets linking to other pages.
+**`getting-started.md`**: `Requirements` bullets; numbered first run with the safe or read-only command first, an `important` admonition on what it does and does not change, then the real run (when the first run needs an install, make it step 1); `Install`; `Next steps` bullets linking to other pages.
 
 **`workflows.md`**:
 
@@ -84,7 +84,7 @@ The anatomy below is written for a command-line tool. For a web, desktop or mobi
 
 ## Writing style
 
-Short sentences, second person, task-first headings. Tables for options and comparisons, admonitions for warnings, fenced blocks tagged `powershell`, `bash` or `text`. State defaults and destructive effects plainly. Link pages with relative `.md` links and repository files with absolute host URLs. Heading anchors keep accents (`usage.md#gérer-les-dates`).
+Short sentences, second person, task-first headings. Tables for options and comparisons, admonitions for warnings, fenced blocks tagged with their language (`text` for output). State defaults and destructive effects plainly. Link pages with relative `.md` links and repository files with absolute host URLs. Heading anchors keep accents (`usage.md#gérer-les-dates`).
 
 ## Diagrams
 
@@ -93,5 +93,5 @@ One hand-written SVG per workflow, starting from `templates/workflow.svg`:
 * width 960, height fitted to the content, rounded light background;
 * `role="img"`, `<title>` and a `<desc>` that tells the whole flow including branches;
 * numbered heading with an accent bar in the light brand color (a different accent per diagram is fine);
-* top-to-bottom cards and arrows, side-by-side cards for branches (split with `M480 440 V468 H254 V495` and `M480 468 H706 V495`, then merge back); highlighted cards for defaults and safety gates; options in monospace;
+* top-to-bottom cards and arrows, side-by-side cards for branches (split with `M480 440 V468 H254 V495` and `M480 468 H706 V495`, then merge back only when the flow continues); highlighted cards for defaults and safety gates; options in monospace;
 * every box and branch matches code behavior; text stays inside its card (about 9px per character at 19px).

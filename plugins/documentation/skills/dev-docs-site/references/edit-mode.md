@@ -6,7 +6,7 @@ Template and script paths are relative to the skill folder. Resolve them to abso
 
 * Find an existing site: a `conf.py`, `mkdocs.yml`, `docusaurus.config.*` or Pages workflow. A site on this model is updated in place. A site on another tool is not replaced without the user's approval.
 * Read, in this order: README and CONTRIBUTING (leads), manifests and lock files, entry points, the source tree, configuration loading, tests, CI workflows, container and deployment files, logo and license.
-* Run only harmless commands to confirm behavior (`--help`, `--version`, listing tests). Nothing that writes user data, calls external services or needs secrets.
+* Run only harmless commands to confirm behavior (`--help`, `--version`, listing tests). Nothing that writes user data, calls external services or needs secrets. These commands execute project code: skip them in a repository the user does not trust, and run its test suite only with the user's approval.
 
 ## 2. Plan
 
@@ -22,6 +22,8 @@ Copy the templates into the layout of [site-model.md](site-model.md) and replace
 | `{{LANG}}` | Two-letter site language |
 | `{{REPO_URL}}`, `{{DEFAULT_BRANCH}}` | From `git remote` and the default branch; `REPO_URL` is the `https://` web URL ending with `/` |
 | `{{SOURCE_DIR}}` | Site source folder, without trailing slash |
+
+Any other placeholder in a template is content you write from the page map.
 
 Delete the optional blocks named in the template comments (logo, edit links, then the comments themselves). In `pages.yml`, keep the lines of the chosen dependency variant and delete those marked for the other. Match `paths:` to the files that really affect the build. With `publish=none`, create no workflow. If a Pages workflow already publishes something else, do not overwrite it; report the conflict.
 

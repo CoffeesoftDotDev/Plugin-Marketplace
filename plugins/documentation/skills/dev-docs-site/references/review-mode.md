@@ -28,16 +28,16 @@ Also look for what is **missing**: entry points, options, environment variables,
 
 Against [site-model.md](site-model.md): page set and omissions, landing page anatomy, page anatomy, style, diagrams, theme settings and publishing workflow. Then check that a newcomer can reach a first successful run and find where to make a change.
 
-Flag leaked secrets or personal data, copied Archivist content, and any change to the repository's pre-existing documentation (compare with the default branch).
+Flag leaked secrets or personal data, copied Archivist content, and any change to the repository's pre-existing documentation (compare the working tree with `HEAD`, and the branch with the default branch).
 
 ## 4. Report
 
 | Severity | Meaning |
 |---|---|
-| Blocker | Build fails, secret exposed, or an instruction that can cause damage |
+| Blocker | Build fails, secret exposed, or an instruction that causes unintended or unwarned damage |
 | Major | False or missing information that misleads a reader, or a model element absent |
 | Minor | Clarity, style or polish |
 
-For each finding: severity, page and line, what is wrong, evidence (`path:line` in the code or the model section), and the fix. Do not report preferences the model does not require.
+For each finding: severity, page and line, what is wrong, evidence (`path:line` in the code or the model section), and the fix. For missing information, cite the page where it belongs. Do not report preferences the model does not require.
 
-Verdict: `Blocked` when the site or code cannot be assessed; else `Revise` when any Blocker or Major remains or a required check failed; else `Pass`. List the checks run, not run, and the claims you could not verify.
+Verdict: `Blocked` when the site or code cannot be assessed; else `Revise` when any Blocker or Major remains or a check in section 1 failed; else `Pass`. List the checks run, not run, and the claims you could not verify.
