@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "documentation",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Keep repository READMEs aligned with code changes, and generate or review developer documentation websites.",
   "author": {
     "name": "Coffeesoft.Dev"
