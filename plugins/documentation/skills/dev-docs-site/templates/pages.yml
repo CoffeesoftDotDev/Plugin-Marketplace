@@ -1,0 +1,61 @@
+name: Pages
+
+on:
+  push:
+    branches: [{{DEFAULT_BRANCH}}]
+    paths:
+      - "{{SOURCE_DIR}}/**"
+      - ".github/workflows/pages.yml"
+      - "pyproject.toml" # dependency-group only
+      - "uv.lock" # dependency-group only
+  pull_request:
+    paths:
+      - "{{SOURCE_DIR}}/**"
+      - ".github/workflows/pages.yml"
+      - "pyproject.toml" # dependency-group only
+      - "uv.lock" # dependency-group only
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      # Keep one of the two Build steps: dependency-group or requirements-file.
+      - name: Build # dependency-group
+        run: uv run --frozen --no-default-groups --group docs sphinx-build -W --keep-going -b html {{SOURCE_DIR}} {{SOURCE_DIR}}/_build/html
+      - name: Build # requirements-file
+        run: uv run --no-project --with-requirements {{SOURCE_DIR}}/requirements.txt sphinx-build -W --keep-going -b html {{SOURCE_DIR}} {{SOURCE_DIR}}/_build/html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: {{SOURCE_DIR}}/_build/html
+
+  deploy:
+    name: Deploy documentation
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/{{DEFAULT_BRANCH}}'
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

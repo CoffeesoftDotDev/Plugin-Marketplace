@@ -1,6 +1,9 @@
 # documentation
 
-Provides the **GH Readme Curator** agent for reconciling repository READMEs and `docs/` Markdown with recent commits and pull requests.
+Provides:
+
+* the **GH Readme Curator** agent for reconciling repository READMEs and `docs/` Markdown with recent commits and pull requests;
+* the **dev-docs-site** skill for generating and reviewing a developer documentation website, separate from the repository's Markdown documentation.
 
 ## Install
 
@@ -9,6 +12,19 @@ After adding the marketplace, install the plugin:
 ```shell
 copilot plugin install documentation@coffeesoft
 ```
+
+## Documentation website skill
+
+The site uses Sphinx, Furo and MyST on the model of the [Archivist documentation](https://coffeesoftdotdev.github.io/archivist/). Run it in the repository to document:
+
+```text
+/dev-docs-site mode=edit lang=fr
+/dev-docs-site mode=review
+```
+
+`edit` creates or updates the site in `docs/` (or `docs-site/` when `docs/` already holds anything else) and verifies it with a strict build. `review` is read-only and checks the site against the model and the code. Optional inputs: `target=`, `source=`, `publish=pages|none`. Building requires Python 3.10+, preferably with [uv](https://docs.astral.sh/uv/).
+
+## README curator agent
 
 In an interactive Copilot CLI session, use `/agent` and select **GH Readme Curator**. Ask it to audit or update documentation for a branch, release, or pull request.
 
