@@ -174,7 +174,7 @@ def main() -> int:
     for message in inconclusive:
         print(f"INCONCLUSIVE {message}")
     skipped = "" if args.external else " not"
-    print(f"{checked} internal link(s) and {len(external)} external URL(s){skipped} checked: "
+    print(f"{checked} internal link(s) checked; {len(external)} external URL(s){skipped} checked: "
           f"{len(broken)} broken, {len(inconclusive)} inconclusive")
     return 1 if broken else 0
 

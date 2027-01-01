@@ -45,8 +45,8 @@
     {
       "name": "documentation",
       "source": "./plugins/documentation",
-      "description": "Keep repository READMEs aligned with code changes, and generate or review developer documentation websites.",
-      "version": "1.2.0",
+      "description": "Keep repository READMEs aligned with code changes, and generate or review developer documentation websites for functionality, clarity, and accuracy.",
+      "version": "1.3.0",
       "author": {
         "name": "Coffeesoft.Dev"
       },

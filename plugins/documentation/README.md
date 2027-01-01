@@ -22,7 +22,13 @@ The site uses Sphinx, Furo and MyST on the model of the [Archivist documentation
 /dev-docs-site mode=review
 ```
 
-`edit` creates or updates the site in `docs/` (or `docs-site/` when `docs/` already holds anything else) and verifies it with a strict build. `review` never changes files: it checks the site against the model and the code, then checks the links and anchors of the built site. When the site is broken, it opens or reuses an issue assigned to GitHub Copilot if your rights allow it (`issue=none` to disable). Optional inputs: `target=`, `source=`, `publish=pages|none`. Building requires Python 3.10+, preferably with [uv](https://docs.astral.sh/uv/).
+`edit` creates or updates the site in `docs/` (or `docs-site/` when `docs/` already holds anything else) and verifies it with a strict build. The navigation is a tree of sections, articles and sub-articles (installation, one section per module, security, infrastructure, contributing, decisions and so on), created only where the repository has real content. A public GitHub Pages site is published in English and French, with a switcher on every page that opens the same article; the primary language keeps the root URLs.
+
+`review` never changes files. It checks the build, links and anchors, then checks each page against the code at the reviewed revision. When the deployed revision is identifiable, it checks the published pages separately against that revision. It follows newcomer journeys, checks diagram accuracy and accessibility, and looks for needless duplication or better references such as a maintained OpenAPI spec or MADR-style decision record. It reports only recommendations that help readers, grouped by site navigation with source lines and evidence, and gives a reasoned score out of 20 when assessable, on the same contributor-oriented criteria that `edit` writes for. When the site is broken, it opens or reuses a corrective issue and assigns GitHub Copilot when permitted (`issue=none` to disable).
+
+Optional inputs: `target=`, `source=`, `publish=pages|none`. Building requires Python 3.10+, preferably with [uv](https://docs.astral.sh/uv/).
+
+Both modes honor the target repository's documentation rules and accepted deviations from the site model without overriding the skill's safeguards.
 
 ## README curator agent
 

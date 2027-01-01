@@ -1,6 +1,25 @@
 # Site Model
 
-The contract both modes use. It reproduces the Archivist documentation site.
+The default model both modes use, subject to the [repository rules](../SKILL.md#repository-rules). It reproduces the look and page anatomy of the Archivist documentation site, with a hierarchical navigation.
+
+## Quality criteria
+
+`edit` writes for these criteria; `review` scores them. A developer or contributor can rely on the site when:
+
+| Criterion | The site meets it when |
+|---|---|
+| Clarity | Terms and examples are understandable; detail matches the complexity of the subject. |
+| Reliability | Content matches the code; shipped, experimental, planned and obsolete are distinct; significant decisions are explained or linked. |
+| Flow | Sections and steps follow a logical order without forcing the reader to backtrack. |
+| Findability | Navigation, headings and links lead to the right information. |
+| Onboarding | A newcomer reaches a first success and can recover from common problems. |
+| Setup in the reader's environment | Prerequisites, configuration, hosting steps and expected results are enough to run or instantiate the application. |
+| Develop and verify | A contributor can run, test and debug a change locally before opening a pull request. |
+| Code orientation | A contributor understands the architecture and finds where to make a typical change. |
+| Contribution process | Conventions, pull requests, CI, release and acceptance expectations are stated or linked. |
+| Visual layout | Spacing, hierarchy and visuals make the pages readable and inviting to explore. |
+
+A criterion applies only when the repository has something to document for it. A repository that defines no process or environment setup cannot be faulted for not inventing one; missing documentation of something that exists is a gap.
 
 ## Stack and layout
 
@@ -9,10 +28,14 @@ The contract both modes use. It reproduces the Archivist documentation site.
   conf.py              from templates/conf.py
   requirements.txt     from templates/requirements.txt (see "Build dependencies")
   index.md             from templates/index.md
-  <page>.md
+  <page>.md            a section that is a single page
+  <section>/index.md   from templates/section.md
+  <section>/<article>.md
   _static/custom.css   from templates/custom.css, unchanged
   assets/<name>-workflow.svg   from templates/workflow.svg
   assets/<logo>.<png|svg>      copy of an existing project logo, if any
+  _templates/page.html from templates/page.html (public Pages site: language switcher)
+  _i18n/<code>/        translation of every page and asset (public Pages site, see "Languages")
 .github/workflows/pages.yml    from templates/pages.yml (publish=pages)
 .gitignore             contains _build/
 ```
@@ -23,68 +46,88 @@ Without a logo, remove `html_logo`, `html_favicon` and the landing image block. 
 
 ## Build dependencies
 
-* Python repository with `pyproject.toml` and `uv.lock`: add a `docs` dependency group with the pins of `templates/requirements.txt`, update the lock, and skip `requirements.txt`.
+* Python repository with `pyproject.toml` and `uv.lock` at its root: add a `docs` dependency group with the pins of `templates/requirements.txt`, update the lock, and skip `requirements.txt`.
 * Any other repository: keep `<source>/requirements.txt`. Add no Python project file to the repository.
 
-## Page set
+## Information architecture
 
-Include a page only when the code gives it real content. Keep this order in the toctree and in the landing cards.
+The navigation is a tree: section > article > sub-article, at most three levels. A section is a folder whose `index.md` introduces it and holds the hidden toctree of its articles. The outline below is a starting point, in this order: rename, merge, split or drop sections to fit the repository and the language of its ecosystem.
 
-| Page | Include | Content |
+| Section | Include when | Typical articles |
 |---|---|---|
-| `getting-started.md` | Always | Requirements; shortest safe first run; install; next steps |
-| `workflows.md` | The project has user-visible or runtime flows | Choose and understand each flow |
-| `usage.md` | Behavior needs more than the workflows page | Detailed behavior, limits, outputs, recipes |
-| `configuration.md` | Options, environment variables or config files exist | Precedence; every setting with default and purpose; examples |
-| `<interface>.md` | One per public integration surface (library API, HTTP API, MCP server, plugin) | Contract, example, errors, limits |
-| `<deployment>.md` | Container, cloud, packaging or publish assets or commands exist (`docker.md`, `deployment.md`) | Build, run, permissions |
-| `troubleshooting.md` | Always | Symptoms and fixes |
-| `contributing.md` | Always | Development setup, tests, architecture, CI, contributor links |
+| Overview | Concepts or system design need more than the landing page | Concepts; architecture (arc42 views: context, building blocks, runtime flows); glossary |
+| Installation | The project can be installed or run | Quickstart; prerequisites; configuration options |
+| Troubleshooting | There are verified symptoms | One page, or one article per area |
+| One section per module | The repository has separable modules, services or packages with their own behavior | Purpose and usage; workflows; interfaces; internals; module-specific security. Group them under a `:caption:` toctree ("Modules") in `index.md`; every toctree after it needs its own caption |
+| Reference | Public integration surfaces exist (library, CLI, HTTP API, MCP server, plugin) | One article per surface; for HTTP APIs, link the maintained OpenAPI contract |
+| Security | The project handles identity, access, secrets or sensitive data | Identity and access; secrets; data protection; link to `SECURITY.md` |
+| Infrastructure | Deployment, hosting or monitoring assets exist | Architecture of the deployment; one article per supported hosting option (for example Azure, Docker Compose, Proxmox); observability; resource sizing |
+| Contributing | Always | Development setup; test and debug; code orientation; contribution process (conventions, pull requests, CI, release) |
+| Decisions and requirements | Decision records or product requirements exist, or a significant decision needs explaining | MADR-style decision index; requirements with their status |
 
-Planning, design or decision documents that the user wants on the site go in a second hidden toctree with a `:caption:`. Existing ones stay where they are: link to them on the repository host.
+Rules:
 
-For a large codebase where the architecture no longer fits in `contributing.md`, an `architecture.md` page may precede it. This extends the model, so say so in the response.
+* Create a page or a level only when it has substantive, verified content. No empty or placeholder page, and no invented hosting option, sizing figure or decision.
+* Do not create a level or a page per category of information: headings separate categories inside a page. A section with a single article is a single page.
+* Split a page when it serves different needs (learn, do a task, look up, understand: the Diátaxis distinction) or a reader must scroll past unrelated material.
+* Planned content stays labelled as planned. A repository with only specifications documents intent, not a working product.
+* Existing PRDs, decision records and design documents stay where they are: link to them, and summarize only what the reader needs, with their status.
+* Keep one canonical place for each fact; link to it elsewhere.
+* Order the landing cards and the root toctree the same way. File and folder names are short, lowercase and in English.
+
+## Languages
+
+A **public** GitHub Pages site (`publish=pages` and readable without sign-in) is published in English and French. A private or unpublished site has one language: no `_i18n/`, no switcher.
+
+* The primary language is `lang`. Its pages stay in `<source>/` and keep their URLs at the site root, so an existing published site keeps its language and addresses.
+* Every other language (`fr` or `en`, both when the primary is neither) lives in `<source>/_i18n/<code>/` and is published under `/<code>/` in the same Pages artifact.
+* A translation mirrors the primary tree: same relative paths, file names, toctree entries and order, and its own `assets/`, including translated diagrams and copies of images and the logo shown in pages. `conf.py`, `_static/` and `_templates/` are shared.
+* Translate everything a reader sees: prose, headings, card and toctree captions, admonitions, table text, diagram text, `:alt:`, frontmatter, and comments in examples. Code, commands, option names, paths and quoted program output stay identical. Theme labels that Furo leaves in English ("On this page", "Next") are a known limitation: neither override them nor report them.
+* Heading anchors differ between languages. Link within one language only; the switcher is the only way across.
+* The switcher (`_templates/page.html`) sits at the top of every page and opens the same page in the other language, not the home page. Sphinx sets `<html lang>` from the build language.
+* A change to one language is incomplete until the others carry it.
 
 ## Page anatomy
 
 Every page starts with `title` and `description` frontmatter (quote values containing `:`) and uses `##` for its first heading level. Do not add an `#` heading.
 
-The anatomy below is written for a command-line tool. For a web, desktop or mobile app, keep the structure and replace commands with exact screen labels and steps, options with user actions or settings, and exit codes with visible error messages. A silent failure is worth stating.
+The anatomy below is written for a command-line tool. For a web, desktop or mobile app, keep the structure and replace commands with exact screen labels and steps, options with user actions or settings, and exit codes with visible error messages. A silent failure is worth stating. Each block applies to the page or article that carries that content. Heading names below are English labels: write them in the site language.
 
 **`index.md`**, in order:
 
 1. Centered logo, 240px.
 2. Two or three sentences: what the project does and for whom.
-3. Navigation grid `1 2 3 3`, gutter 3: one card per page with emoji, title, `:link:`, `:link-type: doc` and one sentence.
+3. Navigation grid `1 2 3 3`, gutter 3: one card per top-level section or page with emoji, title, `:link:`, `:link-type: doc` and one sentence.
 4. `## What <project> does`: a second grid of about six unlinked feature cards, each a verb-led title and one sentence.
 5. One section naming the habit a newcomer must know (for example "Preview before anything changes"), with a two-line command example when the project has a safe command and a real one (for an app, a local command and its production counterpart).
-6. Hidden toctree in page order.
+6. Hidden toctrees in navigation order.
 
-**`getting-started.md`**: `Requirements` bullets; numbered first run with the safe or read-only command first, an `important` admonition on what it does and does not change, then the real run (when the first run needs an install, make it step 1); `Install`; `Next steps` bullets linking to other pages.
+**Section `index.md`**: one or two sentences saying what the section answers and where to start, then the hidden toctree.
 
-**`workflows.md`**:
+**Quickstart** (`installation/quickstart.md`): `Requirements` bullets; numbered first run with the safe or read-only command first, an `important` admonition on what it does and does not change, then the real run (when the first run needs an install, make it step 1); `Next steps` bullets linking to other pages.
+
+**Workflows**:
 
 1. Opening sentence with the number of workflows, then a decision table `Your goal | Action | Workflow`.
 2. An `important` admonition for the safety rule shared by all workflows.
 3. One numbered `##` per workflow: purpose; SVG diagram in a `figure` with `:alt:` and caption; `### Options along the path` table `Stage | What happens | Related options`; commented command examples; caveats.
-4. `## Shared safety and configuration`, linking to `usage.md` and `configuration.md`.
+4. A closing section linking to configuration and safety pages.
 
-**`configuration.md`**: `Precedence` first, then `| Option | Default | Purpose |` (for committed config files, say "Value in repository" when that is not a built-in default), environment variables, examples.
+**Configuration**: `Precedence` first, then `| Option | Default | Purpose |` (for committed config files, say "Value in repository" when that is not a built-in default), environment variables, examples.
 
-**`troubleshooting.md`**: one `##` per observable symptom ("The command did not change anything"), with cause and fix; an exit code or error table; a closing `Still blocked` section saying what to include in an issue.
+**Troubleshooting**: one `##` per observable symptom ("The command did not change anything"), with cause and fix; an exit code or error table; a closing `Still blocked` section saying what to include in an issue.
 
-**`contributing.md`**:
+**Contributing** (one page, or a section when it is long):
 
 1. `Development setup`: clone, run, help and test commands, with what the first run creates.
-2. `Tests and isolation`: what fixtures or mocks protect the developer's machine.
-3. `Architecture`: `| Package | Responsibility |` table from the real source tree, then one sentence stating the direction of dependencies.
-4. Where to make common changes, when the code shows a repeatable path.
-5. `Continuous integration`: what the workflows actually run.
-6. `Contributor reference`: links to the repository's CONTRIBUTING file and issues.
+2. `Test and debug`: how to verify a change, and what fixtures or mocks protect the developer's machine.
+3. `Code orientation`: `| Package | Responsibility |` table from the real source tree, one sentence stating the direction of dependencies, and where to make common changes when the code shows a repeatable path.
+4. `Contribution process`: conventions, pull requests, what CI runs, release and acceptance, as far as the repository defines them.
+5. `Contributor reference`: links to the repository's CONTRIBUTING file and issues.
 
 ## Writing style
 
-Short sentences, second person, task-first headings. Tables for options and comparisons, admonitions for warnings, fenced blocks tagged with their language (`text` for output). State defaults and destructive effects plainly. Link pages with relative `.md` links and repository files with absolute host URLs. Heading anchors keep accents (`usage.md#gérer-les-dates`).
+Short sentences, second person, task-first headings. Tables for options and comparisons, admonitions for warnings, fenced blocks tagged with their language (`text` for output). State defaults and destructive effects plainly. Link pages with relative `.md` links and repository files with absolute host URLs. Heading anchors keep accents (`configuration.md#gérer-les-dates`).
 
 ## Diagrams
 
@@ -95,3 +138,5 @@ One hand-written SVG per workflow, starting from `templates/workflow.svg`:
 * numbered heading with an accent bar in the light brand color (a different accent per diagram is fine);
 * top-to-bottom cards and arrows, side-by-side cards for branches (split with `M480 440 V468 H254 V495` and `M480 468 H706 V495`, then merge back only when the flow continues); highlighted cards for defaults and safety gates; options in monospace;
 * every box and branch matches code behavior; text stays inside its card (about 9px per character at 19px).
+
+Diagrams live in `<source>/assets/` (a translation in `<source>/_i18n/<code>/assets/`, same file names); reference them with a relative path from the page (`../assets/...` inside a section).

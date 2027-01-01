@@ -35,10 +35,22 @@ jobs:
         with:
           python-version: "3.13"
       # Keep one of the two Build steps: dependency-group or requirements-file.
+      # Each step builds the primary language at the site root, then the other one in its folder.
+      # Single-language site: keep only the first command and delete the parity step.
       - name: Build # dependency-group
-        run: uv run --frozen --no-default-groups --group docs sphinx-build -W --keep-going -b html {{SOURCE_DIR}} {{SOURCE_DIR}}/_build/html
+        run: |
+          uv run --frozen --no-default-groups --group docs sphinx-build -W --keep-going -d {{SOURCE_DIR}}/_build/doctrees/{{LANG}} -b html {{SOURCE_DIR}} {{SOURCE_DIR}}/_build/html
+          uv run --frozen --no-default-groups --group docs sphinx-build -W --keep-going -d {{SOURCE_DIR}}/_build/doctrees/{{OTHER_LANG}} -c {{SOURCE_DIR}} -D language={{OTHER_LANG}} -D html_theme_options.source_directory={{SOURCE_DIR}}/_i18n/{{OTHER_LANG}}/ -b html {{SOURCE_DIR}}/_i18n/{{OTHER_LANG}} {{SOURCE_DIR}}/_build/html/{{OTHER_LANG}}
       - name: Build # requirements-file
-        run: uv run --no-project --with-requirements {{SOURCE_DIR}}/requirements.txt sphinx-build -W --keep-going -b html {{SOURCE_DIR}} {{SOURCE_DIR}}/_build/html
+        run: |
+          uv run --no-project --with-requirements {{SOURCE_DIR}}/requirements.txt sphinx-build -W --keep-going -d {{SOURCE_DIR}}/_build/doctrees/{{LANG}} -b html {{SOURCE_DIR}} {{SOURCE_DIR}}/_build/html
+          uv run --no-project --with-requirements {{SOURCE_DIR}}/requirements.txt sphinx-build -W --keep-going -d {{SOURCE_DIR}}/_build/doctrees/{{OTHER_LANG}} -c {{SOURCE_DIR}} -D language={{OTHER_LANG}} -D html_theme_options.source_directory={{SOURCE_DIR}}/_i18n/{{OTHER_LANG}}/ -b html {{SOURCE_DIR}}/_i18n/{{OTHER_LANG}} {{SOURCE_DIR}}/_build/html/{{OTHER_LANG}}
+      # A page missing in one language would leave a dead switch link.
+      - name: Check that every page exists in both languages
+        run: |
+          cd {{SOURCE_DIR}}/_build/html
+          diff <(find . -name '*.html' -not -path './{{OTHER_LANG}}/*' -not -path './_static/*' | sort) \
+               <(cd {{OTHER_LANG}} && find . -name '*.html' -not -path './_static/*' | sort)
       - uses: actions/upload-pages-artifact@v4
         with:
           path: {{SOURCE_DIR}}/_build/html
