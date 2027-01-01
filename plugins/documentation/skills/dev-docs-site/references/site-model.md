@@ -34,8 +34,9 @@ A criterion applies only when the repository has something to document for it. A
   _static/custom.css   from templates/custom.css, unchanged
   assets/<name>-workflow.svg   from templates/workflow.svg
   assets/<logo>.<png|svg>      copy of an existing project logo, if any
-  _templates/page.html from templates/page.html (public Pages site: language switcher)
-  _i18n/<code>/        translation of every page and asset (public Pages site, see "Languages")
+  _templates/page.html from templates/page.html (language switcher)
+  _i18n/fr/            French translation of every page and asset (see "Languages")
+  _checks/             check_translated_assets.py from scripts/, run by the workflow (publish=pages)
 .github/workflows/pages.yml    from templates/pages.yml (publish=pages)
 .gitignore             contains _build/
 ```
@@ -77,21 +78,23 @@ Rules:
 
 ## Languages
 
-A **public** GitHub Pages site (`publish=pages` and readable without sign-in) is published in English and French. A private or unpublished site has one language: no `_i18n/`, no switcher.
+Every documentation site is in English and French: public, private or unpublished, with or without Pages. English is the root language; there is no choice of primary language and no single-language variant.
 
-* The primary language is `lang`. Its pages stay in `<source>/` and keep their URLs at the site root, so an existing published site keeps its language and addresses.
-* Every other language (`fr` or `en`, both when the primary is neither) lives in `<source>/_i18n/<code>/` and is published under `/<code>/` in the same Pages artifact.
-* A translation mirrors the primary tree: same relative paths, file names, toctree entries and order, and its own `assets/`, including translated diagrams and copies of images and the logo shown in pages. `conf.py`, `_static/` and `_templates/` are shared.
-* Translate everything a reader sees: prose, headings, card and toctree captions, admonitions, table text, diagram text, `:alt:`, frontmatter, and comments in examples. Code, commands, option names, paths and quoted program output stay identical. Theme labels that Furo leaves in English ("On this page", "Next") are a known limitation: neither override them nor report them.
+* English pages live in `<source>/` and are served at the site root (`language = "en"`).
+* French lives in `<source>/_i18n/fr/` and is served under `/fr/` in the same output.
+* An existing site in one language, or with another root language, is completed or migrated on its next edit: the French content moves to `_i18n/fr/`, English takes the root. Published root URLs keep resolving but then serve English, and deep links to French anchors there stop matching; say so when handing over. A third language a site already has is kept and follows the same rules.
+* The French tree mirrors the English one: same relative paths, file names, toctree entries and order, image and diagram references, and every file of `assets/` under the same name. `conf.py`, `_static/` and `_templates/` are shared, so nothing translatable goes in `_static/`.
+* Translate everything a reader sees: prose, headings, card and toctree captions, admonitions, table text, `:alt:`, frontmatter, comments in examples, and the content of assets (diagram title, description and labels, screenshots with visible text, downloadable documents). Logos and text-free images are copied. Code, commands, option names, paths and quoted program output stay identical. Theme labels that Furo leaves in English ("On this page", "Next") are a known limitation: neither override them nor report them.
+* A translated diagram (`*-workflow.svg`, or any SVG shown in a `figure`) keeps the same steps, branches, arrows and direction as the English one, and both match the code. Only text and the box sizes it needs may differ.
 * Heading anchors differ between languages. Link within one language only; the switcher is the only way across.
-* The switcher (`_templates/page.html`) sits at the top of every page and opens the same page in the other language, not the home page. Sphinx sets `<html lang>` from the build language.
-* A change to one language is incomplete until the others carry it.
+* The switcher (`_templates/page.html`) sits at the top of every page, shows English and Français, and opens the same page in the other language, not the home page. Sphinx sets `<html lang>` from the build language.
+* A change to one language is incomplete until the other carries it.
 
 ## Page anatomy
 
 Every page starts with `title` and `description` frontmatter (quote values containing `:`) and uses `##` for its first heading level. Do not add an `#` heading.
 
-The anatomy below is written for a command-line tool. For a web, desktop or mobile app, keep the structure and replace commands with exact screen labels and steps, options with user actions or settings, and exit codes with visible error messages. A silent failure is worth stating. Each block applies to the page or article that carries that content. Heading names below are English labels: write them in the site language.
+The anatomy below is written for a command-line tool. For a web, desktop or mobile app, keep the structure and replace commands with exact screen labels and steps, options with user actions or settings, and exit codes with visible error messages. A silent failure is worth stating. Each block applies to the page or article that carries that content. Heading names below are English labels: translate them in the French pages.
 
 **`index.md`**, in order:
 
@@ -139,4 +142,4 @@ One hand-written SVG per workflow, starting from `templates/workflow.svg`:
 * top-to-bottom cards and arrows, side-by-side cards for branches (split with `M480 440 V468 H254 V495` and `M480 468 H706 V495`, then merge back only when the flow continues); highlighted cards for defaults and safety gates; options in monospace;
 * every box and branch matches code behavior; text stays inside its card (about 9px per character at 19px).
 
-Diagrams live in `<source>/assets/` (a translation in `<source>/_i18n/<code>/assets/`, same file names); reference them with a relative path from the page (`../assets/...` inside a section).
+Diagrams live in `<source>/assets/`, with their French version under the same name in `<source>/_i18n/fr/assets/`; reference them with a relative path from the page (`../assets/...` inside a section).

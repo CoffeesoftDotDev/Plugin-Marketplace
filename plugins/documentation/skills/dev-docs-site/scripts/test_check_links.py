@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_links import check_site, classify
+from check_links import check_languages, check_site, classify
 
 BASE = "https://owner.github.io/repo/"
 
@@ -49,6 +49,32 @@ class LinkCheckTest(unittest.TestCase):
         self.assertEqual(classify("https://github.com/o/r/settings/pages", [], 1, status(404))[0], "inconclusive")
         self.assertEqual(classify(url, [], 1, status(403))[0], "inconclusive")
         self.assertEqual(classify(url, [], 1, offline)[0], "inconclusive")
+
+    def test_languages_pair_and_switch_both_ways(self):
+        def html(lang, other, href):
+            return (f'<html lang="{lang}"><script src="_static/documentation_options.js?v=1"></script>'
+                    f'<a hreflang="{other}" href="{href}">x</a></html>')
+
+        site = {
+            "google123.html": "verification",
+            "a/b.html": html("en", "fr", "../fr/a/b.html"),
+            "fr/a/b.html": html("fr", "en", "../../a/b.html"),
+        }
+
+        def problems(pages):
+            with tempfile.TemporaryDirectory() as folder:
+                for name, body in pages.items():
+                    path = Path(folder, name)
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(body, encoding="utf-8")
+                return "\n".join(check_languages(Path(folder), BASE))
+
+        self.assertEqual(problems(site), "")
+        self.assertIn("fr/a/b.html is missing", problems({"a/b.html": site["a/b.html"]}))
+        self.assertIn("a/b.html is missing: fr/a/b.html", problems({"fr/a/b.html": site["fr/a/b.html"]}))
+        to_home = site | {"fr/a/b.html": html("en", "en", "../../index.html")}
+        self.assertIn("fr/a/b.html: <html lang> is 'en'", problems(to_home))
+        self.assertIn("fr/a/b.html: no switcher link (hreflang=en) to a/b.html", problems(to_home))
 
     def test_invalid_url_is_reported(self):
         broken, _, _ = run({"index.html": '<a href="http://[your-host]/">a</a>'})

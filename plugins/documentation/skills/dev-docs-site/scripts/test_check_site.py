@@ -1,3 +1,5 @@
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -119,41 +121,98 @@ class CheckLanguagesTest(unittest.TestCase):
         "html_theme_options": {"announcement": "language-switcher"},
     }
 
-    def check(self, translation, settings=SETTINGS, required=("en", "fr")):
+    FRENCH = {
+        name: text.replace("description: D.", "description: F.").replace("description: Site.", "description: Le site.")
+        for name, text in NESTED.items()
+    }
+    FIGURE = page(":::{figure} ../assets/run-workflow.svg\n:alt: A\n:::")
+
+    def check(self, translation, settings=SETTINGS, english=None, assets=None):
         check_site.errors.clear()
         check_site.warnings.clear()
         with tempfile.TemporaryDirectory() as folder:
-            files = NESTED | {"_templates/page.html": "<a hreflang>"}
+            files = NESTED | {"_templates/page.html": "<a hreflang>"} | (english or {}) | (assets or {})
             files |= {f"_i18n/fr/{name}": text for name, text in translation.items()}
             for name, text in files.items():
                 path = Path(folder) / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text, encoding="utf-8")
-            check_site.check_languages(Path(folder), settings, list(required))
+            check_site.check_languages(Path(folder), settings)
         return "\n".join(check_site.errors)
 
     def test_mirrored_translation_is_valid(self):
-        french = {name: text.replace("Text.", "Texte.") for name, text in NESTED.items()}
-        self.assertEqual(self.check(french), "")
+        self.assertEqual(self.check(self.FRENCH), "")
 
-    def test_missing_counterpart_fails_in_both_directions(self):
-        french = {k: v for k, v in NESTED.items() if k != "installation/quickstart.md"}
+    def test_missing_page_fails_in_both_languages(self):
+        french = {k: v for k, v in self.FRENCH.items() if k != "installation/quickstart.md"}
         errors = self.check(french | {"extra.md": page()})
         self.assertIn("_i18n/fr/installation/quickstart.md is missing", errors)
         self.assertIn("extra.md is missing: _i18n/fr/extra.md has no counterpart", errors)
+        self.assertIn("_i18n/fr/ is missing", self.check({}))
 
-    def test_single_language_site_fails_only_when_both_are_required(self):
-        single = {"language": "en"}
-        check_site.errors.clear()
+    def test_untranslated_page_fails(self):
+        errors = self.check(self.FRENCH | {"contributing.md": NESTED["contributing.md"]})
+        self.assertIn("contributing.md: identical to the English page", errors)
+
+    def test_english_root_and_french_cannot_be_chosen_away(self):
+        french_root = self.SETTINGS | {
+            "language": "fr",
+            "html_context": {"languages": [("fr", "Français"), ("en", "English")]},
+        }
+        self.assertIn("English is the root language", self.check(self.FRENCH, french_root))
+        errors = self.check({}, {"language": "en"})
+        self.assertIn("must include en, fr", errors)
+        self.assertIn("_i18n/fr/ is missing", errors)
+
+    def test_french_diagrams_are_required_translated_and_identical_in_flow(self):
+        def svg(text, arrows=1):
+            return (f'<svg xmlns="http://www.w3.org/2000/svg" role="img"><title>T</title><desc>{text}</desc>'
+                    f'<text>{text}</text>{"<path d=\'M0 0V9\'/>" * arrows}</svg>')
+
+        name = "assets/run-workflow.svg"
+        english = {"contributing.md": self.FIGURE.replace("../", "")}
+        french = self.FRENCH | {"contributing.md": english["contributing.md"].replace(":alt: A", ":alt: B")}
+        original = {name: svg("Run")}
+
+        def check(translated, pages=french):
+            assets = original | ({f"_i18n/fr/{name}": translated} if translated else {})
+            return self.check(pages, english=english, assets=assets)
+
+        self.assertEqual(check(svg("Lancer")), "")
+        self.assertIn(f"_i18n/fr/{name} is missing", check(None))
+        self.assertIn("not translated", check(svg("Run")))
+        self.assertIn("boxes, lines or arrows differ", check(svg("Lancer", arrows=2)))
+        self.assertIn("boxes, lines or arrows differ", check(svg("Lancer").replace("<text>", "<rect/><text>")))
+        self.assertIn("not translated", check(svg("Lancer").replace("<text>Lancer", "<text>Run")))
+        self.assertIn("images or diagrams differ", check(svg("Lancer"), pages=self.FRENCH))
+        # A logo keeps its wordmark in both languages.
+        logo = {"assets/logo.svg": svg("Contoso"), "_i18n/fr/assets/logo.svg": svg("Contoso")}
+        original |= logo
+        self.assertEqual(check(svg("Lancer")), "")
+
+    def test_workflow_script_fails_on_an_untranslated_diagram(self):
         with tempfile.TemporaryDirectory() as folder:
-            check_site.check_languages(Path(folder), single, [])
-            self.assertEqual(check_site.errors, [])
-            check_site.check_languages(Path(folder), single, ["en", "fr"])
-        self.assertIn("must include fr", check_site.errors[0])
+            source = Path(folder)
+            english = source / "assets" / "run-workflow.svg"
+            french = source / "_i18n" / "fr" / "assets" / "run-workflow.svg"
+            english.parent.mkdir(parents=True)
+            french.parent.mkdir(parents=True)
+            english.write_text("<svg><text>Run</text></svg>", encoding="utf-8")
+
+            def run():
+                return subprocess.run([sys.executable, str(check_site.ASSET_CHECK), folder],
+                                      capture_output=True).returncode
+
+            self.assertEqual(run(), 1)
+            french.write_text("<svg><text>Run</text></svg>", encoding="utf-8")
+            self.assertEqual(run(), 1)
+            french.write_text("<svg><text>Lancer</text></svg>", encoding="utf-8")
+            self.assertEqual(run(), 0)
 
     def test_workflow_builds_every_language_and_compares_them(self):
         command = "sphinx-build -W --keep-going -b html"
         workflow = (
+            "run: python3 docs/_checks/check_translated_assets.py docs\n"
             f"run: {command} docs docs/_build/html\n"
             f"run: {command} -c docs -D language=fr docs/_i18n/fr docs/_build/html/fr\n"
             "  diff <(find .) <(cd fr && find .)\n"
@@ -162,7 +221,14 @@ class CheckLanguagesTest(unittest.TestCase):
             repo = Path(folder).resolve()
             path = repo / ".github" / "workflows" / "pages.yml"
             path.parent.mkdir(parents=True)
-            for text, expected in ((workflow, []), (workflow.split("  diff")[0], ["comparing the pages"])):
+            copy = repo / "docs" / "_checks" / check_site.ASSET_CHECK.name
+            copy.parent.mkdir(parents=True)
+            copy.write_bytes(check_site.ASSET_CHECK.read_bytes())
+            for text, expected in (
+                (workflow, []),
+                (workflow.split("  diff")[0], ["comparing the pages"]),
+                (workflow.split("\n", 1)[1], ["_checks/check_translated_assets.py is missing"]),
+            ):
                 check_site.errors.clear()
                 path.write_text(text, encoding="utf-8")
                 check_site.check_build_inputs(repo / "docs", repo, ["en", "fr"])
@@ -170,6 +236,10 @@ class CheckLanguagesTest(unittest.TestCase):
                 self.assertEqual(len(workflow_errors), len(expected), workflow_errors)
                 for message, fragment in zip(workflow_errors, expected):
                     self.assertIn(fragment, message)
+            copy.unlink()
+            check_site.errors.clear()
+            check_site.check_build_inputs(repo / "docs", repo, ["en", "fr"])
+            self.assertIn("missing or differs", "\n".join(check_site.errors))
 
 
 if __name__ == "__main__":

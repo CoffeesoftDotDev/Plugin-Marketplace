@@ -1,7 +1,7 @@
 project = "{{PROJECT_NAME}}"
 author = "{{AUTHOR}}"
 copyright = "{{AUTHOR}}"
-language = "{{LANG}}"
+language = "en"
 
 extensions = [
     "myst_parser",
@@ -14,10 +14,9 @@ source_suffix = {
 }
 
 exclude_patterns = ["_build", "_i18n"]
-# Public Pages site: the first language is `language` above and is served at the root.
-# Single-language site: delete these two lines and the "announcement" option.
+# English is served at the site root and French under /fr/. Both are mandatory.
 templates_path = ["_templates"]
-html_context = {"languages": [("{{LANG}}", "{{LANG_NAME}}"), ("{{OTHER_LANG}}", "{{OTHER_LANG_NAME}}")]}
+html_context = {"languages": [("en", "English"), ("fr", "Français")]}
 myst_title_to_header = True
 myst_heading_anchors = 3
 myst_enable_extensions = ["colon_fence"]

@@ -18,11 +18,11 @@ copilot plugin install documentation@coffeesoft
 The site uses Sphinx, Furo and MyST on the model of the [Archivist documentation](https://coffeesoftdotdev.github.io/archivist/). Run it in the repository to document:
 
 ```text
-/dev-docs-site mode=edit lang=fr
+/dev-docs-site mode=edit
 /dev-docs-site mode=review
 ```
 
-`edit` creates or updates the site in `docs/` (or `docs-site/` when `docs/` already holds anything else) and verifies it with a strict build. The navigation is a tree of sections, articles and sub-articles (installation, one section per module, security, infrastructure, contributing, decisions and so on), created only where the repository has real content. A public GitHub Pages site is published in English and French, with a switcher on every page that opens the same article; the primary language keeps the root URLs.
+`edit` creates or updates the site in `docs/` (or `docs-site/` when `docs/` already holds anything else) and verifies it with a strict build. The navigation is a tree of sections, articles and sub-articles (installation, one section per module, security, infrastructure, contributing, decisions and so on), created only where the repository has real content. Every site, published or not, has English at its root and a complete French translation under `/fr/`, diagrams included, with a switcher on every page that opens the same article.
 
 `review` never changes files. It checks the build, links and anchors, then checks each page against the code at the reviewed revision. When the deployed revision is identifiable, it checks the published pages separately against that revision. It follows newcomer journeys, checks diagram accuracy and accessibility, and looks for needless duplication or better references such as a maintained OpenAPI spec or MADR-style decision record. It reports only recommendations that help readers, grouped by site navigation with source lines and evidence, and gives a reasoned score out of 20 when assessable, on the same contributor-oriented criteria that `edit` writes for. When the site is broken, it opens or reuses a corrective issue and assigns GitHub Copilot when permitted (`issue=none` to disable).
 

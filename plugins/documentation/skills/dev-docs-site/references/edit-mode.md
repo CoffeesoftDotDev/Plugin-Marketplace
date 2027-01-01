@@ -13,9 +13,9 @@ Template and script paths are relative to the skill folder. Resolve them to abso
 
 Draft the navigation tree from the [information architecture](site-model.md#information-architecture), then check it against the [quality criteria](site-model.md#quality-criteria): each applicable criterion has a page or passage that will meet it. Before writing, note for each page the files that prove its content, and which outline sections are omitted and why. Keep this map out of the site.
 
-Decide the [languages](site-model.md#languages) here. By default, a public Pages site gets English and French, any other site one language. When the site is already published, its current language stays primary at the root.
+The site is written in English and French ([Languages](site-model.md#languages)), even for a small update: a site that lacks one gets it completely in the same edit.
 
-Restructuring a site that is already published changes its URLs: propose the new tree with the moved pages and get the user's approval first.
+Restructuring a site that is already published changes its URLs: propose the new tree with the moved pages and get the user's approval first. Adding the required languages keeps the paths and needs no approval.
 
 ## 3. Scaffold
 
@@ -24,24 +24,22 @@ Copy the templates into the layout of [site-model.md](site-model.md) and replace
 | Placeholder | Value |
 |---|---|
 | `{{PROJECT_NAME}}`, `{{AUTHOR}}`, `{{DESCRIPTION}}` | From the manifest, license or repository; author falls back to the repository owner |
-| `{{LANG}}` | Two-letter primary language |
-| `{{LANG_NAME}}`, `{{OTHER_LANG}}`, `{{OTHER_LANG_NAME}}` | Multilingual site: each language's own name (`English`, `Français`) and the translation code |
 | `{{REPO_URL}}`, `{{DEFAULT_BRANCH}}` | From `git remote` and the default branch; `REPO_URL` is the `https://` web URL ending with `/` |
 | `{{SOURCE_DIR}}` | Site source folder, without trailing slash |
 
 Any other placeholder in a template is content you write from the page map.
 
-Delete the optional blocks named in the template comments (logo, edit links, languages, then the comments themselves). In `pages.yml`, keep the lines of the chosen dependency variant and delete those marked for the other. Match `paths:` to the files that really affect the build. With `publish=none`, create no workflow. If a Pages workflow already publishes something else, do not overwrite it; report the conflict.
+Delete the optional blocks named in the template comments (logo, edit links, then the comments themselves). In `pages.yml`, keep the lines of the chosen dependency variant and delete those marked for the other. Match `paths:` to the files that really affect the build. With `publish=none`, create no workflow. If a Pages workflow already publishes something else, do not overwrite it; report the conflict.
 
-For a multilingual site, copy `templates/page.html` to `<source>/_templates/page.html`. With more than one translation, add a language to `html_context` and a build command for each, and in the comparison step exclude every translation folder from the primary list and compare each one with it.
+Copy `templates/page.html` to `<source>/_templates/page.html`. With `publish=pages`, also copy `scripts/check_translated_assets.py` unchanged to `<source>/_checks/`: the workflow runs it so that a missing or untranslated French diagram blocks the deployment.
 
 Append `_build/` to `.gitignore` only when nothing there already ignores it.
 
 ## 4. Write
 
-Write the pages from the map so that they meet the quality criteria, then each section `index.md` (from `templates/section.md`) with its toctree, then the root `index.md` cards and toctrees. Translate headings and template text into the site language; keep code, option names and file names as they are.
+Write the English pages from the map so that they meet the quality criteria, then each section `index.md` (from `templates/section.md`) with its toctree, then the root `index.md` cards and toctrees.
 
-For a bilingual site, finish and verify the primary tree first, then write each translation with the same paths under `<source>/_i18n/<code>/`, following [Languages](site-model.md#languages). Every later change goes to all languages in the same edit.
+Verify the English tree, then write the French pages and assets with the same paths under `<source>/_i18n/fr/`, following [Languages](site-model.md#languages). Copy every file of `assets/` there and translate those with visible or descriptive text, diagrams first. A screenshot that cannot be retaken in French is reported, not silently copied. Every later change goes to both languages in the same edit.
 
 When updating, compare the existing pages with the current code (and the commits since the pages last changed), edit only what drifted or was requested, and preserve human-written passages that are still true.
 
@@ -55,10 +53,10 @@ uv run --no-project --with-requirements <source>/requirements.txt sphinx-build -
 
 With a `docs` dependency group, replace the runner of every `sphinx-build` command with `uv run --frozen --no-default-groups --group docs`. Without `uv`, install the requirements in a temporary virtual environment.
 
-For a bilingual site, build each translation inside the same output folder before checking links:
+Then build French inside the same output folder, before checking links:
 
 ```powershell
-uv run --no-project --with-requirements <source>/requirements.txt sphinx-build -E -a -W --keep-going -c <source> -D language=<code> -D html_theme_options.source_directory=<source>/_i18n/<code>/ -d <temp-dir>-doctrees-<code> -b html <source>/_i18n/<code> <temp-dir>/<code>
+uv run --no-project --with-requirements <source>/requirements.txt sphinx-build -E -a -W --keep-going -c <source> -D language=fr -D html_theme_options.source_directory=<source>/_i18n/fr/ -d <temp-dir>-doctrees-fr -b html <source>/_i18n/fr <temp-dir>/fr
 ```
 
 Then check the source and the complete build once:
@@ -68,7 +66,7 @@ python <skill-dir>/scripts/check_site.py <source> --repo .
 python <skill-dir>/scripts/check_links.py <temp-dir> --base-url <publication-url> --external
 ```
 
-For a multilingual site, pass the resolved language codes to `check_site.py` with `--require-languages` (`en,fr` by default for public Pages). Omit `--base-url` for a site that is not published. Follow the shared rules for external checks and link counts. Render any new or changed diagrams and check each arrow against the implementation.
+Both scripts require English and French: `check_site.py` checks the two source trees and their assets, `check_links.py` the built page pairs, `<html lang>` and the switch links both ways. Omit `--base-url` for a site that is not published. Follow the shared rules for external checks and link counts. Render any new or changed diagrams in both languages and check each arrow against the implementation.
 
 Fix build warnings and applicable check errors at their source, without changing accepted deviations. Never drop `-W` or add warning suppressions to pass. If the build cannot run (no network, no Python), report it as not verified. Likewise, report project tests or commands you could not run (missing dependencies) as unverified; do not install the project to run them without approval.
 
