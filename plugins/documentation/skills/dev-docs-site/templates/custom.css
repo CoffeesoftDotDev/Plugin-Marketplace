@@ -13,15 +13,68 @@
 
 .language-switcher {
   display: flex;
-  justify-content: center;
-  gap: 1.5rem;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
 }
 
-.language-switcher a {
+body > .language-switcher {
+  padding: 0.5rem 1rem;
+}
+
+.content-icon-container:has(> .language-switcher) {
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+
+@media (max-width: 40em) {
+  .content-icon-container:has(> .language-switcher) {
+    float: none;
+    margin: 0.75rem 0 0;
+  }
+}
+
+.language-switcher .language-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 28px;
+  padding: 0 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 0.3rem;
   color: inherit;
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.language-switcher svg {
+  width: 1.25rem;
+  height: auto;
+  border: 1px solid var(--color-foreground-secondary);
+  border-radius: 2px;
+}
+
+.language-switcher [aria-current] {
+  border-color: currentColor;
+  font-weight: 700;
+}
+
+.language-switcher a:hover {
   text-decoration: underline;
 }
 
-.language-switcher span {
-  font-weight: 700;
+.language-switcher a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+.language-switcher .language-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

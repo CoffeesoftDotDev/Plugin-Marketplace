@@ -42,7 +42,7 @@ State the resolved values before working. There is no language input: a request 
 
 ## Invariants
 
-* **English at the root, French complete.** Every generated or edited site has both languages, whatever `publish` and the repository's visibility are. A change to one language includes the other: pages, navigation, diagrams and other translatable assets.
+* **English at the root, French complete.** Every generated or edited site has both languages, whatever `publish` and the repository's visibility are. New sites must use EN/FR flags in the top-right page toolbar, never a top language banner. A change to one language includes the other: pages, navigation, diagrams and other translatable assets.
 * **Code is the source of truth.** Every command, option, default, path, exit code and architecture statement comes from a file you read or a command you ran. Existing docs are leads, not proof. Omit what cannot be verified, or say that it is unverified.
 * **Existing documentation is read-only.** Never edit, move or delete it, and never pull it into the site build.
 * **Model structure, target content.** Reuse the layout, theme and page anatomy; shape the navigation on the repository. Never carry over Archivist names, commands, features or diagrams.
@@ -54,7 +54,7 @@ State the resolved values before working. There is no language input: a request 
 
 ## Success Criteria
 
-* `edit`: the strict build (`sphinx-build -W --keep-going`) of English and French and [check_links.py](scripts/check_links.py) (links and language pairs) pass; [check_site.py](scripts/check_site.py) reports no errors beyond those caused solely by accepted deviations. Each page's claims trace to the code.
+* `edit`: the strict build (`sphinx-build -W --keep-going`) of English and French and [check_links.py](scripts/check_links.py) (links and language pairs) pass; [check_site.py](scripts/check_site.py) reports no errors beyond those caused solely by accepted deviations or the unchanged placement of an existing site's switcher outside the edit scope. Each page's claims trace to the code.
 * `review`: never edit files. Group useful recommendations by rendered navigation section and submenu, in navigation order. Cite `page:line` and order findings by line within each group and source file. Give the problem, change, evidence, and severity for each. Zero recommendations is valid; summarize coverage and verification limits. Give a reasoned score out of 20 when assessable, and one verdict (`Pass`, `Revise` or `Blocked`). A confirmed blocker limits the score and prevents `Pass`. For a broken site, report the corrective issue or why none was opened.
 
 ## Final Response

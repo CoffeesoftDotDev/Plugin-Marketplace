@@ -91,7 +91,7 @@ Every documentation site is in English and French: public, private or unpublishe
 * Translate everything a reader sees: prose, headings, card and toctree captions, admonitions, table text, `:alt:`, frontmatter, comments in examples, and the content of assets (diagram title, description and labels, screenshots with visible text, downloadable documents). Logos and text-free images are copied. Code, commands, option names, paths and quoted program output stay identical. Theme labels that Furo leaves in English ("On this page", "Next") are a known limitation: neither override them nor report them.
 * A translated diagram (`*-workflow.svg`, or any SVG shown in a `figure`) keeps the same steps, branches, arrows and direction as the English one, and both match the code. Only text and the box sizes it needs may differ.
 * Heading anchors differ between languages. Link within one language only; the switcher is the only way across.
-* The switcher (`_templates/page.html`) sits at the top of every page, shows English and Français, and opens the same page in the other language, not the home page. Sphinx sets `<html lang>` from the build language.
+* **Required for every newly generated site:** show small EN and FR flags alongside Furo's top-right page icons, never in a top banner. Keep them visible on mobile, including with no logo or view/edit icons. The controls have accessible names, a visible current-language indicator and keyboard focus. Their links open the same page in the other language, not the home page. Sphinx sets `<html lang>` from the build language. If scripts are disabled, the links remain usable below the page.
 * A change to one language is incomplete until the other carries it.
 
 ## Page anatomy
