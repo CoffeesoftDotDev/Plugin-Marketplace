@@ -35,7 +35,7 @@ Every site must offer English at the root and a complete French translation unde
 * render each diagram in both languages and compare steps, branches and arrows with each other and with the code;
 * for a published site, confirm that `<publication-url>fr/` answers too.
 
-For a published site, also confirm that the publication URL answers and that the latest completed Pages run on the default branch (ignore pull request and cancelled runs) succeeded. A confirmed reachability or deployment failure means the documentation is not functional. Missing or inconclusive evidence is unverified, not a failure.
+For a published site, also confirm that the publication URL answers and that the latest completed Pages run on the default branch (ignore pull request and cancelled runs) succeeded. A confirmed reachability or deployment failure means the documentation is not functional. Missing or inconclusive evidence is unverified, not a failure. A successful run can still carry warnings (annotations and run summary, [Publishing workflow](site-model.md#publishing-workflow)): read them when accessible and report confirmed problems as findings.
 
 ## 2. Accuracy and freshness
 

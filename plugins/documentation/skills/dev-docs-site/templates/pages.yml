@@ -34,25 +34,40 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.13"
-      # A missing or untranslated French diagram builds without warnings, so it is checked here.
+      # Only a language that cannot be built stops this job. Every other problem is a warning,
+      # shown as annotations and in the run summary by the last report step.
       - name: Check the French assets and diagrams
-        run: python3 {{SOURCE_DIR}}/_checks/check_translated_assets.py {{SOURCE_DIR}}
+        run: |
+          python3 {{SOURCE_DIR}}/_checks/check_translated_assets.py --warn-only {{SOURCE_DIR}} > "$RUNNER_TEMP/assets.log" 2>&1 \
+            || echo "WARNING the asset check could not run" >> "$RUNNER_TEMP/assets.log"
       # Keep one of the two Build steps: dependency-group or requirements-file.
       # Each step builds English at the site root, then French in fr/.
       - name: Build # dependency-group
         run: |
-          uv run --frozen --no-default-groups --group docs sphinx-build -W --keep-going -d {{SOURCE_DIR}}/_build/doctrees/en -b html {{SOURCE_DIR}} {{SOURCE_DIR}}/_build/html
-          uv run --frozen --no-default-groups --group docs sphinx-build -W --keep-going -d {{SOURCE_DIR}}/_build/doctrees/fr -c {{SOURCE_DIR}} -D language=fr -D html_theme_options.source_directory={{SOURCE_DIR}}/_i18n/fr/ -b html {{SOURCE_DIR}}/_i18n/fr {{SOURCE_DIR}}/_build/html/fr
+          uv run --frozen --no-default-groups --group docs sphinx-build -w "$RUNNER_TEMP/build-en.log" -d {{SOURCE_DIR}}/_build/doctrees/en -b html {{SOURCE_DIR}} {{SOURCE_DIR}}/_build/html
+          uv run --frozen --no-default-groups --group docs sphinx-build -w "$RUNNER_TEMP/build-fr.log" -d {{SOURCE_DIR}}/_build/doctrees/fr -c {{SOURCE_DIR}} -D language=fr -D html_theme_options.source_directory={{SOURCE_DIR}}/_i18n/fr/ -b html {{SOURCE_DIR}}/_i18n/fr {{SOURCE_DIR}}/_build/html/fr
       - name: Build # requirements-file
         run: |
-          uv run --no-project --with-requirements {{SOURCE_DIR}}/requirements.txt sphinx-build -W --keep-going -d {{SOURCE_DIR}}/_build/doctrees/en -b html {{SOURCE_DIR}} {{SOURCE_DIR}}/_build/html
-          uv run --no-project --with-requirements {{SOURCE_DIR}}/requirements.txt sphinx-build -W --keep-going -d {{SOURCE_DIR}}/_build/doctrees/fr -c {{SOURCE_DIR}} -D language=fr -D html_theme_options.source_directory={{SOURCE_DIR}}/_i18n/fr/ -b html {{SOURCE_DIR}}/_i18n/fr {{SOURCE_DIR}}/_build/html/fr
-      # A page or diagram missing in one language must stop the deployment.
-      - name: Check that English and French have the same pages and images
+          uv run --no-project --with-requirements {{SOURCE_DIR}}/requirements.txt sphinx-build -w "$RUNNER_TEMP/build-en.log" -d {{SOURCE_DIR}}/_build/doctrees/en -b html {{SOURCE_DIR}} {{SOURCE_DIR}}/_build/html
+          uv run --no-project --with-requirements {{SOURCE_DIR}}/requirements.txt sphinx-build -w "$RUNNER_TEMP/build-fr.log" -d {{SOURCE_DIR}}/_build/doctrees/fr -c {{SOURCE_DIR}} -D language=fr -D html_theme_options.source_directory={{SOURCE_DIR}}/_i18n/fr/ -b html {{SOURCE_DIR}}/_i18n/fr {{SOURCE_DIR}}/_build/html/fr
+      - name: Require an English and a French home page
+        run: |
+          test -s {{SOURCE_DIR}}/_build/html/index.html
+          test -s {{SOURCE_DIR}}/_build/html/fr/index.html
+      - name: Compare English and French pages and images
         run: |
           cd {{SOURCE_DIR}}/_build/html
           diff <(find . \( -name '*.html' -o -path './_images/*' \) -not -path './fr/*' -not -path './_static/*' | sort) \
-               <(cd fr && find . \( -name '*.html' -o -path './_images/*' \) -not -path './_static/*' | sort)
+               <(cd fr && find . \( -name '*.html' -o -path './_images/*' \) -not -path './_static/*' | sort) \
+            | sed -n 's/^< /WARNING missing in French: /p; s/^> /WARNING missing in English: /p' > "$RUNNER_TEMP/parity.log" || true
+      - name: Report documentation warnings
+        run: |
+          for name in assets build-en build-fr parity; do
+            log="$RUNNER_TEMP/$name.log"
+            [ -s "$log" ] || continue
+            { echo "### Documentation warnings: $name"; echo '~~~~text'; cat "$log"; echo '~~~~'; } >> "$GITHUB_STEP_SUMMARY"
+            sed 's/%/%25/g; s/^/::warning title=Documentation::/' "$log"
+          done
       - uses: actions/upload-pages-artifact@v4
         with:
           path: {{SOURCE_DIR}}/_build/html
