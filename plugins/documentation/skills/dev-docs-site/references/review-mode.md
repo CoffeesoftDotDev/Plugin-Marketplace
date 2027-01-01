@@ -14,7 +14,7 @@ uv run --no-project --with-requirements <source>/requirements.txt sphinx-build -
 
 Sphinx executes `conf.py` and the install runs whatever the requirements name. Read both first: do not build when `conf.py` does more than assign settings, or the requirements contain URLs, local paths or packages unrelated to the documentation stack; report it instead. Without `<source>/requirements.txt` (dependency group), pass each package of the group as a quoted `--with "furo>=2025.12.19"` argument so that no environment or lock file changes. A check that cannot run is reported as not run, never as passed.
 
-Then check the links of the **built** site (navigation, sidebar, page contents, cards, images and every `#anchor`) under the path where it is published. For a multilingual site, first build the translations into the same folder ([Languages](#languages)), else every switch link reports as broken:
+Then check the links of the **built** site (navigation, sidebar, page contents, cards, images and every `#anchor`) under the path where it is published. First build French into the same folder ([Languages](#languages)), else every switch link reports as broken:
 
 ```powershell
 python <skill-dir>/scripts/check_links.py <temp-dir> --base-url <publication-url> --external
@@ -24,14 +24,16 @@ python <skill-dir>/scripts/check_links.py <temp-dir> --base-url <publication-url
 * `--private`: URL prefixes that need authentication, such as a repository on another host that is not public.
 * `BROKEN` is a confirmed failure. `INCONCLUSIVE` (authentication, rate limit, server error, network, any `github.com` 404) is not: verify it with `gh api` or a browser tool, and count it as broken only when authenticated access confirms it, else list it as unverified. An "edit" or "view this page" link to a file not yet on the default branch is unverified, not broken.
 * `--external` requests URLs written in the site. Anchors on external pages are not checked. If you omit the flag, report external URLs as not checked. Report internal link counts as occurrences.
+* `LANGUAGE` is a missing English or French page, a wrong `<html lang>` or a missing switch link. It is a conformance failure; a switch link that leads nowhere also shows as `BROKEN`.
 
 ### Languages
 
-Verify the [languages](site-model.md#languages) required by the applicable repository rules or, by default, English and French for a public Pages site. For a multilingual site:
+Every site must offer English at the root and a complete French translation under `/fr/` ([Languages](site-model.md#languages)), published or not. A missing tree is a finding, not a reason to skip the checks:
 
-* build each translation into `<temp-dir>/<code>` (command in [edit-mode.md](edit-mode.md#5-verify), with `-d` outside the repository), then run `check_site.py` with `--require-languages` and the resolved codes, and `check_links.py` on the whole `<temp-dir>`: a dead switch link is a broken link;
-* on nested pages, follow the switcher from each language to the other and confirm it opens the same article, has the right `<html lang>` and can be reached and activated by keyboard;
-* for a published site, confirm that `<publication-url><code>/` answers too.
+* build French into `<temp-dir>/fr` (command in [edit-mode.md](edit-mode.md#5-verify), with `-d` outside the repository), then run `check_site.py` on the source and `check_links.py` on the whole `<temp-dir>`;
+* on nested pages, follow the switcher from English to French and back, and confirm it is visible, opens the same article and can be reached and activated by keyboard;
+* render each diagram in both languages and compare steps, branches and arrows with each other and with the code;
+* for a published site, confirm that `<publication-url>fr/` answers too.
 
 For a published site, also confirm that the publication URL answers and that the latest completed Pages run on the default branch (ignore pull request and cancelled runs) succeeded. A confirmed reachability or deployment failure means the documentation is not functional. Missing or inconclusive evidence is unverified, not a failure.
 
@@ -57,7 +59,7 @@ Check the information architecture, layout, style, diagrams, theme and publishin
 * **Newcomer journeys:** Follow the navigation from the landing page to a first successful run and check whether a new contributor can find where to make a typical code change. Check that link labels and headings show where to go, prerequisites and unfamiliar terms are explained before use, steps are in order, and success, recovery, and the next action are recognizable. Cite the first place the reader would stall, the step they cannot complete, and the smallest fix.
 * **Diagrams:** Check each diagram and its text equivalent against the actual flow, data or dependencies. Render every new or changed diagram locally and verify that no arrow suggests a path the code lacks. Check branches and failure paths, captions and alt text, labels or legends, contrast, readability at narrow widths, and cues that do not rely on color alone. If you cannot inspect rendering, say so. Where prose or a table obscures a handoff, branch or relationship, cite the insertion point and propose what a flowchart, sequence diagram or decision diagram would show. Keep clear text or tables where a diagram would add no value.
 * **Duplication:** Compare overlapping pages and examples. Flag repeated details that must change together, especially conflicting commands, defaults or contracts. Name the canonical section or maintained source and the other locations to replace with a short summary and descriptive link. Keep purposeful summaries or warnings that a standalone task needs; do not flag repetition just because wording matches.
-* **Translation parity and freshness** (bilingual sites): compare each page with its counterpart. Facts, steps, commands, defaults, warnings, status labels, diagrams and navigation must match; look for untranslated or half-translated passages and a switcher that fails in one direction. Use commit dates (`git log -1 --format=%cI -- <file>`) to find a language changed after the other, then confirm by reading: a date alone is not drift. Wording choices that keep the meaning are not findings.
+* **Translation parity and freshness:** compare each English page and asset with its French counterpart. Facts, steps, commands, defaults, warnings, status labels, diagrams and navigation must match; look for untranslated or half-translated passages and assets (diagram labels and descriptions, screenshots, downloads) and a switcher that fails in one direction. Use commit dates (`git log -1 --format=%cI -- <file>`) to find a language changed after the other, then confirm by reading: a date alone is not drift. Wording choices that keep the meaning are not findings.
 * **Industry standards:** Where applicable, look for a maintained OpenAPI contract for HTTP APIs and MADR-style architecture decision records (ADRs) for significant decisions, or a maintained equivalent. Check that the source matches the reviewed API version or decision status and supports the page's claims. A descriptive link to the relevant spec, operation or ADR is sufficient; keep task guidance on the page rather than copying the contract or decision log. If a useful source is missing or stale, propose the right artifact and where to link it. Do not prescribe artifacts for inapplicable pages or invent decision rationale.
 
 Flag leaked secrets or personal data, copied Archivist content, and any change to the repository's pre-existing documentation (compare the working tree with `HEAD`, and the branch with the default branch).
@@ -74,7 +76,7 @@ Recommend a change only when you can explain a concrete benefit to a human reade
 
 Group recommendations by the section, article and sub-article of the rendered site navigation, in navigation order, titled as a breadcrumb (`Section > Article`). Use the most specific relevant entry, even when several entries point to headings in one source file. If rendering is unavailable, use the source toctree and headings and note the fallback. Put findings without a navigation entry under a final site-wide or unlisted group. Within a group, order findings by source line; if multiple files are involved, group by file in site order, then by line.
 
-For a multilingual site, group by the primary language's navigation; a translation finding sits under the same article and cites its own file (`_i18n/<code>/<page>:line`). Give one score for the whole site: translation gaps lower the criteria they affect. A contradiction between languages, a missing counterpart, a missing required language or a dead switch link is Major. Only the dead link is a functional failure for section 5; a missing or stale translation stays in the report.
+Group by the English navigation; a translation finding sits under the same article and cites its own file (`_i18n/fr/<page>:line`). Give one score for the whole site: translation gaps lower the criteria they affect. A contradiction between languages, a missing English or French page or diagram, an untranslated one or a dead switch link is Major. Report a missing language once, not page by page. Only the dead link is a functional failure for section 5; a missing or stale translation stays in the report.
 
 For each finding give the severity, `page:line`, current text or problem, proposed change, and reasoning with evidence (`path:line` in the code, release or deployment evidence, or the applicable model or rubric requirement). For missing content cite the insertion line; use a page-level entry when no line applies. For duplication, identify the affected locations and the canonical source without repeating the recommendation. Summarize reviewed sections that need no change in one coverage line rather than listing them individually. State the reviewed commit, applicable deployed version, checks run and not run, and material claims you could not verify.
 
@@ -90,7 +92,7 @@ A confirmed Blocker in the review scope caps any score at `9/20`; name the block
 
 ## 5. Corrective issue
 
-Required when the documentation is **not functional**: the strict build fails, a link or anchor is confirmed broken, or the published site or its deployment fails. Other findings stay in the report. Inconclusive checks never justify an issue. Exclude accepted-deviation-only diagnostics from new, reused and drafted issues.
+Required when the documentation is **not functional**: the strict build fails, a link or anchor is confirmed broken, or the published site or its deployment fails. Other findings stay in the report, including a French build that fails only because the translation is missing or incomplete. Inconclusive checks never justify an issue. Exclude accepted-deviation-only diagnostics from new, reused and drafted issues.
 
 Do not create it, and put the drafted title and body in the report with the reason, when:
 

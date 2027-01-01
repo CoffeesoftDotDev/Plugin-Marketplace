@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Read-only structural check of a documentation site against the site model.
 
-Usage: check_site.py <source-dir> [--repo <repo-root>] [--require-languages en,fr]
+Usage: check_site.py <source-dir> [--repo <repo-root>]
+English at the source root and a complete French tree in _i18n/fr/ are always required.
 Exit code 1 when an error is found. Standard library only; conf.py is parsed, never executed.
 """
 
@@ -13,12 +14,21 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from check_translated_assets import asset_problems
+
 MAX_DEPTH = 3
+ROOT_LANGUAGE = "en"
+REQUIRED_LANGUAGES = (ROOT_LANGUAGE, "fr")
+IMAGE_REFERENCE = re.compile(
+    r"^[ \t]*(?::{3,}|`{3,})\{(?:figure|image)\}[ \t]*(\S+)|!\[[^\]]*\]\(\s*<?([^)\s>]+)|<img\b[^>]*?\bsrc=[\"']([^\"']+)",
+    re.M,
+)
 REQUIRED_EXTENSIONS = {"myst_parser", "sphinx_copybutton", "sphinx_design"}
 THEME_OPTIONS = ("navigation_with_keys", "light_css_variables", "dark_css_variables")
 # Furo supports these only for some hosts, so they are all present or all absent.
 SOURCE_OPTIONS = ("source_repository", "source_branch", "source_directory")
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
+ASSET_CHECK = Path(__file__).resolve().with_name("check_translated_assets.py")
 FENCED = re.compile(r"^[ \t]*(`{3,}|~{3,})(?!\{).*?^[ \t]*\1[ \t]*$", re.M | re.S)
 TOCTREE = re.compile(r"^(:{3,}|`{3,})\{toctree\}[ \t]*\n(.*?)^\1[ \t]*$", re.M | re.S)
 
@@ -242,24 +252,25 @@ def check_assets(source: Path) -> None:
                     errors.append(f"{path.relative_to(source).as_posix()}: unreplaced {', '.join(found)}")
 
 
-def site_languages(settings: dict) -> list[str]:
-    """Language codes of a multilingual site, primary first; one code otherwise."""
+def declared_languages(settings: dict) -> list[str]:
     context = settings.get("html_context")
     languages = context.get("languages", []) if isinstance(context, dict) else []
-    return [code for code, _ in languages] or [settings.get("language", "en")]
+    return [code for code, _ in languages]
 
 
-def check_languages(source: Path, settings: dict, required: list[str]) -> None:
-    codes = site_languages(settings)
-    if missing := sorted(set(required) - set(codes)):
+def site_languages(settings: dict) -> list[str]:
+    """Languages the site must build: English, French, then any other declared one."""
+    extra = [code for code in declared_languages(settings) if code not in REQUIRED_LANGUAGES]
+    return [*REQUIRED_LANGUAGES, *extra]
+
+
+def check_languages(source: Path, settings: dict) -> None:
+    declared = declared_languages(settings)
+    if settings.get("language") != ROOT_LANGUAGE or declared[:1] != [ROOT_LANGUAGE]:
+        errors.append("conf.py: English is the root language (`language = \"en\"`, first of html_context['languages'])")
+    if missing := sorted(set(REQUIRED_LANGUAGES) - set(declared)):
         errors.append(f"conf.py: html_context['languages'] must include {', '.join(missing)}")
     translations = source / "_i18n"
-    if len(codes) == 1:
-        if translations.is_dir():
-            errors.append("_i18n/ exists but conf.py declares no html_context['languages']")
-        return
-    if codes[0] != settings.get("language"):
-        errors.append("conf.py: the first of html_context['languages'] must be `language`")
     if "_i18n" not in settings.get("exclude_patterns", []):
         errors.append("conf.py: exclude_patterns must include '_i18n'")
     if "_templates" not in settings.get("templates_path", []):
@@ -271,7 +282,7 @@ def check_languages(source: Path, settings: dict, required: list[str]) -> None:
         errors.append("_templates/page.html: language switcher is missing")
 
     primary = page_texts(source)
-    for code in codes[1:]:
+    for code in site_languages(settings)[1:]:
         tree, label = translations / code, f"_i18n/{code}"
         if not tree.is_dir():
             errors.append(f"{label}/ is missing")
@@ -281,12 +292,19 @@ def check_languages(source: Path, settings: dict, required: list[str]) -> None:
             errors.append(f"{label}/{name}.md is missing: the switch link would be dead")
         for name in sorted(pages.keys() - primary.keys()):
             errors.append(f"{name}.md is missing: {label}/{name}.md has no counterpart")
+        errors.extend(asset_problems(source, tree))
         first_error, first_warning = len(errors), len(warnings)
         for name in sorted(primary.keys() & pages.keys()):
             if toctree_blocks(primary[name]) and toctrees(name, primary[name]) != toctrees(name, pages[name]):
-                errors.append(f"{name}.md: navigation differs from the primary language")
+                errors.append(f"{name}.md: navigation differs from the English page")
             if primary[name] == pages[name]:
-                warnings.append(f"{name}.md: identical to the primary language, not translated")
+                errors.append(f"{name}.md: identical to the English page, not translated")
+            english, translated = (
+                sorted("".join(m) for m in IMAGE_REFERENCE.findall(text)) for text in (primary[name], pages[name])
+            )
+            if english != translated:
+                errors.append(f"{name}.md: images or diagrams differ from the English page "
+                              f"({', '.join(english) or 'none'} expected)")
         check_pages(tree)
         check_diagrams(tree)
         errors[first_error:] = [f"{label}: {message}" for message in errors[first_error:]]
@@ -323,16 +341,19 @@ def check_build_inputs(source: Path, repo: Path, codes: list[str]) -> None:
         if not set(expected) <= set(line.split()):
             errors.append(f"pages.yml: the '{code}' build needs {', '.join(expected)}")
     # The switcher relies on identical page paths; only a page-list comparison proves it in CI.
-    if len(codes) > 1 and not re.search(r"^\s*diff <\(", text, re.M):
+    if not re.search(r"^\s*diff <\(", text, re.M):
         errors.append("pages.yml: the step comparing the pages of each language is missing")
+    copy = source / "_checks" / ASSET_CHECK.name
+    if f"{relative}/_checks/{ASSET_CHECK.name}" not in text:
+        errors.append(f"pages.yml: the step running _checks/{ASSET_CHECK.name} is missing")
+    if not copy.is_file() or read(copy) != read(ASSET_CHECK):
+        errors.append(f"_checks/{ASSET_CHECK.name} is missing or differs from the skill's script")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("source", type=Path)
     parser.add_argument("--repo", type=Path, help="repository root; also checks dependencies and workflow")
-    parser.add_argument("--require-languages", default="", metavar="CODES",
-                        help="comma-separated languages the site must offer, for example en,fr")
     args = parser.parse_args()
     source = args.source.resolve()
     if not source.is_dir():
@@ -341,7 +362,7 @@ def main() -> int:
     settings = check_conf(source)
     check_pages(source)
     check_assets(source)
-    check_languages(source, settings, [c for c in args.require_languages.split(",") if c])
+    check_languages(source, settings)
     if args.repo:
         check_build_inputs(source, args.repo.resolve(), site_languages(settings))
 
