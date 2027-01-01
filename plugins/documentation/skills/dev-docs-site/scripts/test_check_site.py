@@ -118,7 +118,6 @@ class CheckLanguagesTest(unittest.TestCase):
         "exclude_patterns": ["_build", "_i18n"],
         "templates_path": ["_templates"],
         "html_context": {"languages": [("en", "English"), ("fr", "Français")]},
-        "html_theme_options": {"announcement": "language-switcher"},
     }
 
     FRENCH = {
@@ -131,7 +130,8 @@ class CheckLanguagesTest(unittest.TestCase):
         check_site.errors.clear()
         check_site.warnings.clear()
         with tempfile.TemporaryDirectory() as folder:
-            files = NESTED | {"_templates/page.html": "<a hreflang>"} | (english or {}) | (assets or {})
+            template = (check_site.TEMPLATES / "page.html").read_text(encoding="utf-8")
+            files = NESTED | {"_templates/page.html": template} | (english or {}) | (assets or {})
             files |= {f"_i18n/fr/{name}": text for name, text in translation.items()}
             for name, text in files.items():
                 path = Path(folder) / name
@@ -142,6 +142,16 @@ class CheckLanguagesTest(unittest.TestCase):
 
     def test_mirrored_translation_is_valid(self):
         self.assertEqual(self.check(self.FRENCH), "")
+
+    def test_switcher_must_use_the_toolbar_not_the_sidebar_or_banner(self):
+        settings = self.SETTINGS | {
+            "html_sidebars": {"**": ["sidebar/brand.html", "language-switcher.html"]},
+            "html_theme_options": {"announcement": "language-switcher"},
+        }
+        errors = self.check(self.FRENCH, settings, assets={"_templates/page.html": "<a hreflang>"})
+        self.assertIn("language switcher is missing from the page toolbar", errors)
+        self.assertIn("remove the legacy sidebar language switcher", errors)
+        self.assertIn("remove the legacy language-switcher announcement", errors)
 
     def test_missing_page_fails_in_both_languages(self):
         french = {k: v for k, v in self.FRENCH.items() if k != "installation/quickstart.md"}

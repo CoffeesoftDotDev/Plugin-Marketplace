@@ -276,11 +276,15 @@ def check_languages(source: Path, settings: dict) -> None:
         errors.append("conf.py: exclude_patterns must include '_i18n'")
     if "_templates" not in settings.get("templates_path", []):
         errors.append("conf.py: templates_path must include '_templates'")
-    if not settings.get("html_theme_options", {}).get("announcement"):
-        errors.append("conf.py: html_theme_options needs 'announcement' to show the language switcher")
+    if any("language-switcher.html" in items for items in settings.get("html_sidebars", {}).values()):
+        errors.append("conf.py: remove the legacy sidebar language switcher")
+    if settings.get("html_theme_options", {}).get("announcement") == "language-switcher":
+        errors.append("conf.py: remove the legacy language-switcher announcement")
     template = source / "_templates" / "page.html"
-    if not template.is_file() or "hreflang" not in read(template):
-        errors.append("_templates/page.html: language switcher is missing")
+    if not template.is_file() or not all(
+        marker in read(template) for marker in ("hreflang", "content-icon-container")
+    ):
+        errors.append("_templates/page.html: language switcher is missing from the page toolbar")
 
     primary = page_texts(source)
     for code in site_languages(settings)[1:]:

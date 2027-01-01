@@ -1,17 +1,40 @@
-{# Language switcher on every page. A page has the same path in every language, so the
-   links are relative and work under any repository subpath. #}
+{# Identical page paths across locales keep links relative to the publication root. #}
 {% extends "!page.html" %}
 
-{% block announcement %}
-<nav class="language-switcher" aria-label="Language / Langue">
+{% block body %}
+{{ super() }}
+<nav class="language-switcher" aria-label="{{ 'Langue' if language == 'fr' else 'Language' }}">
 {%- set primary = languages[0][0] %}
 {%- set to_root = "../" * pagename.count("/") + ("" if language == primary else "../") %}
 {%- for code, name in languages %}
-{%- if code == language %}
-  <span aria-current="true" lang="{{ code }}">{{ name }}</span>
-{%- else %}
-  <a href="{{ to_root }}{{ '' if code == primary else code ~ '/' }}{{ pagename }}.html" hreflang="{{ code }}" lang="{{ code }}">{{ name }}</a>
-{%- endif %}
+  {%- set current = code == language %}
+  {%- if current %}
+  <span class="language-option" aria-current="true" lang="{{ code }}" title="{{ name }}">
+  {%- else %}
+  <a class="language-option" href="{{ to_root }}{{ '' if code == primary else code ~ '/' }}{{ pagename }}.html" hreflang="{{ code }}" lang="{{ code }}" title="{{ name }}">
+  {%- endif %}
+    <span class="language-name">{{ name }}</span>
+    {% if code == "en" %}
+    <svg viewBox="0 0 30 20" aria-hidden="true" focusable="false">
+      <path fill="#012169" d="M0 0h30v20H0z"/>
+      <path stroke="#fff" stroke-width="4" d="m0 0 30 20m0-20L0 20"/>
+      <path fill="#c8102e" d="M0 0h2.4L17 10h-2.4zM30 0v1.6L17.4 10H15zM30 20h-2.4L13 10h2.4zM0 20v-1.6L12.6 10H15z"/>
+      <path stroke="#fff" stroke-width="6" d="M15 0v20M0 10h30"/>
+      <path stroke="#c8102e" stroke-width="3.5" d="M15 0v20M0 10h30"/>
+    </svg>
+    {% elif code == "fr" %}
+    <svg viewBox="0 0 30 20" aria-hidden="true" focusable="false">
+      <path fill="#0055a4" d="M0 0h10v20H0z"/>
+      <path fill="#fff" d="M10 0h10v20H10z"/>
+      <path fill="#ef4135" d="M20 0h10v20H20z"/>
+    </svg>
+    {% endif %}
+    <span aria-hidden="true">{{ code | upper }}</span>
+  {%- if current %}</span>{% else %}</a>{% endif %}
 {%- endfor %}
 </nav>
-{% endblock announcement %}
+{# Furo has no block for the icon row. Keep usable links below the page if scripts are disabled. #}
+<script>
+  document.querySelector(".content-icon-container")?.prepend(document.currentScript.previousElementSibling);
+</script>
+{% endblock body %}

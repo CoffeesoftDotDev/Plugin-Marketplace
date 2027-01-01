@@ -31,8 +31,6 @@ html_css_files = ["custom.css"]
 html_theme_options = {
     "navigation_with_keys": True,
     "sidebar_hide_name": False,
-    # Replaced by _templates/page.html with the language switcher.
-    "announcement": "language-switcher",
     # Edit links: delete the three source_* lines unless the repository is an
     # https:// GitHub, GitLab or Bitbucket URL.
     "source_repository": "{{REPO_URL}}",

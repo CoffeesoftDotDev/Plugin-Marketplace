@@ -31,7 +31,7 @@ python <skill-dir>/scripts/check_links.py <temp-dir> --base-url <publication-url
 Every site must offer English at the root and a complete French translation under `/fr/` ([Languages](site-model.md#languages)), published or not. A missing tree is a finding, not a reason to skip the checks:
 
 * build French into `<temp-dir>/fr` (command in [edit-mode.md](edit-mode.md#5-verify), with `-d` outside the repository), then run `check_site.py` on the source and `check_links.py` on the whole `<temp-dir>`;
-* on nested pages, follow the switcher from English to French and back, and confirm it is visible, opens the same article and can be reached and activated by keyboard;
+* on nested pages, confirm the EN/FR flags are alongside Furo's top-right page icons, not in a banner, with accessible names and a visible current language. Follow them both ways to the same article and check keyboard focus and activation. Check mobile for clipping and verify the flags still appear without a logo or view/edit icons;
 * render each diagram in both languages and compare steps, branches and arrows with each other and with the code;
 * for a published site, confirm that `<publication-url>fr/` answers too.
 

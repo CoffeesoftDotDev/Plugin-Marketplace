@@ -31,7 +31,9 @@ Any other placeholder in a template is content you write from the page map.
 
 Delete the optional blocks named in the template comments (logo, edit links, then the comments themselves). In `pages.yml`, keep the lines of the chosen dependency variant and delete those marked for the other. Match `paths:` to the files that really affect the build. With `publish=none`, create no workflow. If a Pages workflow already publishes something else, do not overwrite it; report the conflict.
 
-Copy `templates/page.html` to `<source>/_templates/page.html`. With `publish=pages`, also copy `scripts/check_translated_assets.py` unchanged to `<source>/_checks/`: the workflow runs it with `--warn-only` to report missing or untranslated French diagrams without blocking the deployment ([Publishing workflow](site-model.md#publishing-workflow)). Update an existing workflow from this model to the template.
+For every new site, copy `templates/page.html` to `<source>/_templates/page.html` and use the switcher styles in `templates/custom.css`. Do not use a top announcement for language selection. Do not retrofit an existing site's switcher unless requested. When migrating it, replace only the switcher styles and template block; remove the legacy language `announcement` or sidebar registration and its obsolete partial, preserving unrelated theme options and template overrides.
+
+With `publish=pages`, also copy `scripts/check_translated_assets.py` unchanged to `<source>/_checks/`: the workflow runs it with `--warn-only` to report missing or untranslated French diagrams without blocking the deployment ([Publishing workflow](site-model.md#publishing-workflow)). Update an existing workflow from this model to the template.
 
 Append `_build/` to `.gitignore` only when nothing there already ignores it.
 
