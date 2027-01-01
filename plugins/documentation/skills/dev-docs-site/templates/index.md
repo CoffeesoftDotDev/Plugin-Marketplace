@@ -15,25 +15,12 @@ description: "{{DESCRIPTION}}"
 ::::{grid} 1 2 3 3
 :gutter: 3
 
-:::{grid-item-card} 🚀 Getting Started
-:link: getting-started
+<!-- One card per top-level section or page. -->
+:::{grid-item-card} {{CARD_EMOJI}} {{CARD_TITLE}}
+:link: {{CARD_PAGE}}
 :link-type: doc
 
-{{GETTING_STARTED_SUMMARY}}
-:::
-
-:::{grid-item-card} 🩺 Troubleshooting
-:link: troubleshooting
-:link-type: doc
-
-{{TROUBLESHOOTING_SUMMARY}}
-:::
-
-:::{grid-item-card} 🧰 Contributing
-:link: contributing
-:link-type: doc
-
-{{CONTRIBUTING_SUMMARY}}
+{{CARD_SENTENCE}}
 :::
 
 ::::
@@ -53,17 +40,16 @@ description: "{{DESCRIPTION}}"
 
 {{FIRST_HABIT_SENTENCE}}
 
-```powershell
+```{{SHELL}}
 # {{SAFE_COMMAND_COMMENT}}
 {{SAFE_COMMAND}}
 # {{REAL_COMMAND_COMMENT}}
 {{REAL_COMMAND}}
 ```
 
+<!-- Module sections go in a captioned hidden toctree (":caption: Modules"), in navigation order. Furo keeps a caption over what follows, so give every later toctree its own caption. -->
 :::{toctree}
 :hidden:
 
-getting-started
-troubleshooting
-contributing
+{{TOP_LEVEL_PAGES}}
 :::

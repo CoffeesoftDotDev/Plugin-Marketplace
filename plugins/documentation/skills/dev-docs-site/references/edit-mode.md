@@ -4,13 +4,18 @@ Template and script paths are relative to the skill folder. Resolve them to abso
 
 ## 1. Inspect
 
+* Apply the shared [repository rules](../SKILL.md#repository-rules) before planning any changes.
 * Find an existing site: a `conf.py`, `mkdocs.yml`, `docusaurus.config.*` or Pages workflow. A site on this model is updated in place. A site on another tool is not replaced without the user's approval.
-* Read, in this order: README and CONTRIBUTING (leads), manifests and lock files, entry points, the source tree, configuration loading, tests, CI workflows, container and deployment files, logo and license.
+* Read, in this order: README and CONTRIBUTING (leads), manifests and lock files, entry points, the source tree and its modules, configuration loading, tests, CI and release workflows, container, infrastructure and deployment files, decision records and requirements, security policy, logo and license.
 * Run only harmless commands to confirm behavior (`--help`, `--version`, listing tests). Nothing that writes user data, calls external services or needs secrets. These commands execute project code: skip them in a repository the user does not trust, and run its test suite only with the user's approval.
 
 ## 2. Plan
 
-Before writing, note for each selected page the files that prove its content, and which pages are omitted and why. Keep this map out of the site.
+Draft the navigation tree from the [information architecture](site-model.md#information-architecture), then check it against the [quality criteria](site-model.md#quality-criteria): each applicable criterion has a page or passage that will meet it. Before writing, note for each page the files that prove its content, and which outline sections are omitted and why. Keep this map out of the site.
+
+Decide the [languages](site-model.md#languages) here. By default, a public Pages site gets English and French, any other site one language. When the site is already published, its current language stays primary at the root.
+
+Restructuring a site that is already published changes its URLs: propose the new tree with the moved pages and get the user's approval first.
 
 ## 3. Scaffold
 
@@ -19,19 +24,24 @@ Copy the templates into the layout of [site-model.md](site-model.md) and replace
 | Placeholder | Value |
 |---|---|
 | `{{PROJECT_NAME}}`, `{{AUTHOR}}`, `{{DESCRIPTION}}` | From the manifest, license or repository; author falls back to the repository owner |
-| `{{LANG}}` | Two-letter site language |
+| `{{LANG}}` | Two-letter primary language |
+| `{{LANG_NAME}}`, `{{OTHER_LANG}}`, `{{OTHER_LANG_NAME}}` | Multilingual site: each language's own name (`English`, `Français`) and the translation code |
 | `{{REPO_URL}}`, `{{DEFAULT_BRANCH}}` | From `git remote` and the default branch; `REPO_URL` is the `https://` web URL ending with `/` |
 | `{{SOURCE_DIR}}` | Site source folder, without trailing slash |
 
 Any other placeholder in a template is content you write from the page map.
 
-Delete the optional blocks named in the template comments (logo, edit links, then the comments themselves). In `pages.yml`, keep the lines of the chosen dependency variant and delete those marked for the other. Match `paths:` to the files that really affect the build. With `publish=none`, create no workflow. If a Pages workflow already publishes something else, do not overwrite it; report the conflict.
+Delete the optional blocks named in the template comments (logo, edit links, languages, then the comments themselves). In `pages.yml`, keep the lines of the chosen dependency variant and delete those marked for the other. Match `paths:` to the files that really affect the build. With `publish=none`, create no workflow. If a Pages workflow already publishes something else, do not overwrite it; report the conflict.
+
+For a multilingual site, copy `templates/page.html` to `<source>/_templates/page.html`. With more than one translation, add a language to `html_context` and a build command for each, and in the comparison step exclude every translation folder from the primary list and compare each one with it.
 
 Append `_build/` to `.gitignore` only when nothing there already ignores it.
 
 ## 4. Write
 
-Write the pages from the map, then `index.md` cards and toctree. Translate headings and template text into the site language; keep code, option names and file names as they are.
+Write the pages from the map so that they meet the quality criteria, then each section `index.md` (from `templates/section.md`) with its toctree, then the root `index.md` cards and toctrees. Translate headings and template text into the site language; keep code, option names and file names as they are.
+
+For a bilingual site, finish and verify the primary tree first, then write each translation with the same paths under `<source>/_i18n/<code>/`, following [Languages](site-model.md#languages). Every later change goes to all languages in the same edit.
 
 When updating, compare the existing pages with the current code (and the commits since the pages last changed), edit only what drifted or was requested, and preserve human-written passages that are still true.
 
@@ -41,16 +51,28 @@ From the repository root, build strictly into a temporary folder outside the rep
 
 ```powershell
 uv run --no-project --with-requirements <source>/requirements.txt sphinx-build -E -a -W --keep-going -b html <source> <temp-dir>
-python <skill-dir>/scripts/check_site.py <source> --repo .
-python <skill-dir>/scripts/check_links.py <temp-dir> --base-url <publication-url>
 ```
 
-Omit `--base-url` for a site that is not published.
-With a `docs` dependency group, replace the first line's runner with `uv run --frozen --no-default-groups --group docs`. Without `uv`, install the requirements in a temporary virtual environment.
+With a `docs` dependency group, replace the runner of every `sphinx-build` command with `uv run --frozen --no-default-groups --group docs`. Without `uv`, install the requirements in a temporary virtual environment.
 
-Fix every build warning and check error at its source; never drop `-W` or add warning suppressions to pass. If the build cannot run (no network, no Python), report it as not verified. Likewise, report project tests or commands you could not run (missing dependencies) as unverified; do not install the project to run them without approval.
+For a bilingual site, build each translation inside the same output folder before checking links:
 
-Then dispatch a fresh read-only subagent, when available, to follow [review-mode.md](review-mode.md) with `issue=none` on the result; give it the absolute paths of the skill folder and target. Otherwise follow it yourself and say the review was not independent. Verify the findings, fix the confirmed ones once, and rebuild.
+```powershell
+uv run --no-project --with-requirements <source>/requirements.txt sphinx-build -E -a -W --keep-going -c <source> -D language=<code> -D html_theme_options.source_directory=<source>/_i18n/<code>/ -d <temp-dir>-doctrees-<code> -b html <source>/_i18n/<code> <temp-dir>/<code>
+```
+
+Then check the source and the complete build once:
+
+```powershell
+python <skill-dir>/scripts/check_site.py <source> --repo .
+python <skill-dir>/scripts/check_links.py <temp-dir> --base-url <publication-url> --external
+```
+
+For a multilingual site, pass the resolved language codes to `check_site.py` with `--require-languages` (`en,fr` by default for public Pages). Omit `--base-url` for a site that is not published. Follow the shared rules for external checks and link counts. Render any new or changed diagrams and check each arrow against the implementation.
+
+Fix build warnings and applicable check errors at their source, without changing accepted deviations. Never drop `-W` or add warning suppressions to pass. If the build cannot run (no network, no Python), report it as not verified. Likewise, report project tests or commands you could not run (missing dependencies) as unverified; do not install the project to run them without approval.
+
+Then dispatch a fresh read-only subagent, when available, to follow [review-mode.md](review-mode.md) with `issue=none`; give it the absolute paths of the skill folder and target, the shared rules and the target's rules and accepted deviations, including module placement. Otherwise follow it yourself and say the review was not independent. Verify the findings, fix the confirmed ones once, and rebuild.
 
 ## 6. Hand over
 

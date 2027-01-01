@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Read-only structural check of a documentation site against the site model.
 
-Usage: check_site.py <source-dir> [--repo <repo-root>]
+Usage: check_site.py <source-dir> [--repo <repo-root>] [--require-languages en,fr]
 Exit code 1 when an error is found. Standard library only; conf.py is parsed, never executed.
 """
 
 import argparse
 import ast
+import posixpath
 import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-REQUIRED_PAGES = ("getting-started", "troubleshooting", "contributing")
+MAX_DEPTH = 3
 REQUIRED_EXTENSIONS = {"myst_parser", "sphinx_copybutton", "sphinx_design"}
 THEME_OPTIONS = ("navigation_with_keys", "light_css_variables", "dark_css_variables")
 # Furo supports these only for some hosts, so they are all present or all absent.
@@ -29,8 +30,9 @@ def read(path: Path) -> str:
     return path.read_text(encoding="utf-8-sig", errors="replace")
 
 
-def site_files(source: Path, pattern: str) -> list[Path]:
-    return [p for p in source.rglob(pattern) if "_build" not in p.relative_to(source).parts]
+def site_files(root: Path, pattern: str) -> list[Path]:
+    """Files of one language tree: build output and translation trees are left out."""
+    return [p for p in root.rglob(pattern) if not {"_build", "_i18n"} & set(p.relative_to(root).parts)]
 
 
 def placeholders() -> set[str]:
@@ -43,11 +45,11 @@ def placeholders() -> set[str]:
     }
 
 
-def check_conf(source: Path) -> None:
+def check_conf(source: Path) -> dict:
     path = source / "conf.py"
     if not path.is_file():
         errors.append("conf.py is missing")
-        return
+        return {}
     settings = {}
     try:
         for node in ast.parse(read(path)).body:
@@ -58,7 +60,7 @@ def check_conf(source: Path) -> None:
                     pass
     except SyntaxError as exc:
         errors.append(f"conf.py does not parse: {exc}")
-        return
+        return {}
     missing = REQUIRED_EXTENSIONS - set(settings.get("extensions", []))
     if missing:
         errors.append(f"conf.py: missing extensions {sorted(missing)}")
@@ -85,73 +87,136 @@ def check_conf(source: Path) -> None:
     for name in ("html_logo", "html_favicon"):
         if name in settings and not (source / settings[name]).is_file():
             errors.append(f"conf.py: {name} points to a missing file")
+    return settings
 
 
-def toctree_entries(text: str) -> tuple[list[str], list[str]]:
-    """Return (navigation pages, pages of captioned toctrees)."""
-    main, captioned = [], []
-    for match in TOCTREE.finditer(text):
-        lines = [line.strip() for line in match.group(2).splitlines()]
-        entries = [line for line in lines if line and not line.startswith(":")]
-        entries = [re.sub(r"^.*<(.+)>$", r"\1", e).removesuffix(".md") for e in entries]
-        is_captioned = any(line.startswith(":caption:") for line in lines)
-        (captioned if is_captioned else main).extend(entries)
-        if ":hidden:" not in lines:
+def toctree_blocks(text: str) -> list[tuple[list[str], list[str]]]:
+    """Return (option names, entries) of every toctree that is not a literal example."""
+    blocks, body, fence = [], [], ""
+    for line in text.splitlines():
+        stripped = line.strip()
+        marker = re.match(r"(:{3,}|`{3,}|~{3,})\s*(.*)", stripped)
+        closes = marker and marker.group(1).startswith(fence) and not marker.group(2)
+        if body and closes:
+            options, entries, yaml = [], [], False
+            for item in body:
+                if item == "---" and not entries:
+                    yaml = not yaml
+                elif yaml:
+                    options.append(item.split(":")[0])
+                elif item.startswith(":"):
+                    options.append(item.split(":")[1])
+                elif item:
+                    entries.append(item)
+            blocks.append((options, entries))
+            body, fence = [], ""
+        elif body:
+            body.append(stripped)
+        elif fence:
+            if closes:
+                fence = ""
+        elif marker:
+            info = marker.group(2)
+            if info == "{toctree}":
+                fence, body = marker.group(1), [""]
+            # Code and literal blocks hide their content; other directives may hold a toctree.
+            elif marker.group(1)[0] != ":" and (not info.startswith("{") or info.startswith("{code")):
+                fence = marker.group(1)
+    return blocks
+
+
+def toctrees(docname: str, text: str) -> list[str]:
+    """Return the documents listed by the toctrees of one page, as source-relative names."""
+    children = []
+    for options, entries in toctree_blocks(text):
+        if docname == "index" and "hidden" not in options:
             errors.append("index.md: toctree must be :hidden:")
-    return main, captioned
+        if "glob" in options:
+            errors.append(f"{docname}.md: list toctree pages explicitly, without :glob:")
+            continue
+        for line in entries:
+            entry = re.sub(r"^.*<(.+)>$", r"\1", line)
+            if entry == "self" or "://" in entry:
+                continue
+            entry = entry.removesuffix(".md")
+            # Sphinx resolves entries from the page's folder, or from the source root with "/".
+            folder = "" if entry.startswith("/") else posixpath.dirname(docname)
+            children.append(posixpath.normpath(posixpath.join(folder, entry.lstrip("/"))))
+    return children
+
+
+def navigation(pages: dict[str, str]) -> dict[str, int]:
+    """Walk the toctrees from index and return the depth of every reachable page."""
+    depths, queue = {"index": 0}, ["index"]
+    while queue:
+        name = queue.pop(0)
+        children = toctrees(name, pages[name])
+        for child in children:
+            if child not in pages:
+                errors.append(f"{name}.md: toctree entry '{child}' has no page")
+            elif child not in depths:
+                depths[child] = depths[name] + 1
+                queue.append(child)
+        if name != "index" and len(children) == 1:
+            warnings.append(f"{name}.md: a section with one article should be a single page")
+    return depths
+
+
+def page_texts(root: Path) -> dict[str, str]:
+    return {p.relative_to(root).with_suffix("").as_posix(): read(p) for p in site_files(root, "*.md")}
 
 
 def check_pages(source: Path) -> None:
-    index = source / "index.md"
-    if not index.is_file():
+    pages = page_texts(source)
+    if "index" not in pages:
         errors.append("index.md is missing")
         return
-    text = read(index)
-    main, captioned = toctree_entries(text)
-    cards = set(re.findall(r"^:link:\s*(\S+)", text, re.M))
+    text = pages["index"]
+    depths = navigation(pages)
+    cards = {c.removeprefix("/").removesuffix(".md") for c in re.findall(r"^:link:\s*(\S+)", text, re.M)}
     if "{grid}" not in text or ":link-type: doc" not in text:
         errors.append("index.md: navigation card grid with ':link-type: doc' is missing")
     if len(re.findall(r"^(?::{3,}|`{3,})\{grid\}", text, re.M)) < 2:
         errors.append("index.md: a second grid describing the features is expected")
 
-    for name in REQUIRED_PAGES:
-        if name not in main:
-            errors.append(f"index.md: toctree is missing the required page '{name}'")
+    # A section is named by its folder: "installation/index" counts as "installation".
+    segments = {part for name in depths for part in name.split("/")}
+    if "contributing" not in segments:
+        errors.append("navigation: no 'contributing' page or section")
+    if not segments & {"quickstart", "getting-started"}:
+        warnings.append("navigation: no quickstart page (expected when the project can be run)")
 
-    pages = {p.relative_to(source).with_suffix("").as_posix(): p for p in site_files(source, "*.md")}
-    for name, path in sorted(pages.items()):
-        body = read(path)
+    for name, body in sorted(pages.items()):
         if re.search(r"^# ", FENCED.sub("", body), re.M):
             warnings.append(f"{name}.md: prefer frontmatter title with headings starting at ##")
         front = re.match(r"---\n(.*?)\n---\n", body, re.S)
         missing = [k for k in ("title", "description") if not front or not re.search(rf"^{k}:\s*\S", front.group(1), re.M)]
         if missing:
-            (warnings if name in captioned else errors).append(f"{name}.md: frontmatter lacks {', '.join(missing)}")
-        if name != "index" and name not in main + captioned:
-            errors.append(f"{name}.md: not listed in an index.md toctree")
-    for name in main:
-        if name not in pages:
-            errors.append(f"index.md: toctree entry '{name}' has no page")
-        elif name not in cards:
+            errors.append(f"{name}.md: frontmatter lacks {', '.join(missing)}")
+        prose = TOCTREE.sub("", body[front.end() :] if front else body)
+        if not re.sub(r"<!--(?s:.*?)-->|^#+ .*$", "", prose, flags=re.M).strip():
+            errors.append(f"{name}.md: page has no content")
+        if name not in depths:
+            errors.append(f"{name}.md: not reachable from the index.md toctrees")
+        elif depths[name] > MAX_DEPTH:
+            warnings.append(f"{name}.md: deeper than section > article > sub-article")
+    for name, depth in depths.items():
+        if depth == 1 and name not in cards:
             warnings.append(f"index.md: no navigation card for '{name}'")
 
 
-def check_assets(source: Path) -> None:
-    css = source / "_static" / "custom.css"
-    if not css.is_file() or ".sd-card" not in read(css):
-        errors.append("_static/custom.css is missing or lacks the card rules")
-
-    markdown = "\n".join(read(p) for p in site_files(source, "*.md"))
+def check_diagrams(root: Path) -> None:
+    markdown = "\n".join(read(p) for p in site_files(root, "*.md"))
     # Logos may be SVG too, so only diagrams carry the accessibility contract.
-    for svg in sorted((source / "assets").glob("*-workflow.svg")):
+    for svg in sorted((root / "assets").glob("*-workflow.svg")):
         label = f"assets/{svg.name}"
         try:
-            root = ET.parse(svg).getroot()
+            tree = ET.parse(svg).getroot()
         except ET.ParseError as exc:
             errors.append(f"{label}: invalid XML ({exc})")
             continue
-        tags = {child.tag.rsplit("}", 1)[-1] for child in root}
-        if root.get("role") != "img" or not {"title", "desc"} <= tags:
+        tags = {child.tag.rsplit("}", 1)[-1] for child in tree}
+        if tree.get("role") != "img" or not {"title", "desc"} <= tags:
             errors.append(f"{label}: needs role=\"img\", <title> and <desc>")
         if svg.name not in markdown:
             warnings.append(f"{label}: not used by any page")
@@ -160,15 +225,75 @@ def check_assets(source: Path) -> None:
         if ":alt:" not in figure.group(4):
             errors.append(f"{figure.group(2)} {figure.group(3)}: missing :alt:")
 
+
+def check_assets(source: Path) -> None:
+    css = source / "_static" / "custom.css"
+    if not css.is_file() or ".sd-card" not in read(css):
+        errors.append("_static/custom.css is missing or lacks the card rules")
+
+    check_diagrams(source)
+
     known = placeholders()
-    for path in site_files(source, "*"):
-        if path.suffix in {".md", ".py", ".svg", ".txt", ".css"}:
-            found = sorted(known.intersection(re.findall(r"\{\{[A-Z][A-Z0-9_]*\}\}", read(path))))
-            if found:
-                errors.append(f"{path.relative_to(source).as_posix()}: unreplaced {', '.join(found)}")
+    for path in source.rglob("*"):
+        if path.is_file() and "_build" not in path.relative_to(source).parts:
+            if path.suffix in {".md", ".py", ".svg", ".txt", ".css", ".html"}:
+                found = sorted(known.intersection(re.findall(r"\{\{[A-Z][A-Z0-9_]*\}\}", read(path))))
+                if found:
+                    errors.append(f"{path.relative_to(source).as_posix()}: unreplaced {', '.join(found)}")
 
 
-def check_build_inputs(source: Path, repo: Path) -> None:
+def site_languages(settings: dict) -> list[str]:
+    """Language codes of a multilingual site, primary first; one code otherwise."""
+    context = settings.get("html_context")
+    languages = context.get("languages", []) if isinstance(context, dict) else []
+    return [code for code, _ in languages] or [settings.get("language", "en")]
+
+
+def check_languages(source: Path, settings: dict, required: list[str]) -> None:
+    codes = site_languages(settings)
+    if missing := sorted(set(required) - set(codes)):
+        errors.append(f"conf.py: html_context['languages'] must include {', '.join(missing)}")
+    translations = source / "_i18n"
+    if len(codes) == 1:
+        if translations.is_dir():
+            errors.append("_i18n/ exists but conf.py declares no html_context['languages']")
+        return
+    if codes[0] != settings.get("language"):
+        errors.append("conf.py: the first of html_context['languages'] must be `language`")
+    if "_i18n" not in settings.get("exclude_patterns", []):
+        errors.append("conf.py: exclude_patterns must include '_i18n'")
+    if "_templates" not in settings.get("templates_path", []):
+        errors.append("conf.py: templates_path must include '_templates'")
+    if not settings.get("html_theme_options", {}).get("announcement"):
+        errors.append("conf.py: html_theme_options needs 'announcement' to show the language switcher")
+    template = source / "_templates" / "page.html"
+    if not template.is_file() or "hreflang" not in read(template):
+        errors.append("_templates/page.html: language switcher is missing")
+
+    primary = page_texts(source)
+    for code in codes[1:]:
+        tree, label = translations / code, f"_i18n/{code}"
+        if not tree.is_dir():
+            errors.append(f"{label}/ is missing")
+            continue
+        pages = page_texts(tree)
+        for name in sorted(primary.keys() - pages.keys()):
+            errors.append(f"{label}/{name}.md is missing: the switch link would be dead")
+        for name in sorted(pages.keys() - primary.keys()):
+            errors.append(f"{name}.md is missing: {label}/{name}.md has no counterpart")
+        first_error, first_warning = len(errors), len(warnings)
+        for name in sorted(primary.keys() & pages.keys()):
+            if toctree_blocks(primary[name]) and toctrees(name, primary[name]) != toctrees(name, pages[name]):
+                errors.append(f"{name}.md: navigation differs from the primary language")
+            if primary[name] == pages[name]:
+                warnings.append(f"{name}.md: identical to the primary language, not translated")
+        check_pages(tree)
+        check_diagrams(tree)
+        errors[first_error:] = [f"{label}: {message}" for message in errors[first_error:]]
+        warnings[first_warning:] = [f"{label}: {message}" for message in warnings[first_warning:]]
+
+
+def check_build_inputs(source: Path, repo: Path, codes: list[str]) -> None:
     project = repo / "pyproject.toml"
     if not (source / "requirements.txt").is_file() and not (project.is_file() and "sphinx" in read(project)):
         errors.append("no requirements.txt in the source folder and no Sphinx dependency in pyproject.toml")
@@ -186,28 +311,39 @@ def check_build_inputs(source: Path, repo: Path) -> None:
     if known := placeholders().intersection(re.findall(r"\{\{[A-Z][A-Z0-9_]*\}\}", text)):
         errors.append(f"pages.yml: unreplaced {', '.join(sorted(known))}")
     relative = source.relative_to(repo).as_posix() if source.is_relative_to(repo) else source.name
-    if len(builds) != 1:
-        errors.append(f"pages.yml: expected one sphinx-build step, found {len(builds)}")
-    elif "-W" not in builds[0].split() or "--keep-going" not in builds[0].split():
-        errors.append("pages.yml: the build must use -W --keep-going")
-    elif not {relative, f"{relative}/"} & set(builds[0].split()):
+    if len(builds) != len(codes):
+        errors.append(f"pages.yml: expected {len(codes)} sphinx-build command(s), found {len(builds)}")
+        return
+    if any("-W" not in line.split() or "--keep-going" not in line.split() for line in builds):
+        errors.append("pages.yml: every build must use -W --keep-going")
+    if not {relative, f"{relative}/"} & set(builds[0].split()):
         errors.append(f"pages.yml: the build does not use '{relative}'")
+    for code, line in zip(codes[1:], builds[1:]):
+        expected = [f"{relative}/_i18n/{code}", f"language={code}", f"{relative}/_build/html/{code}"]
+        if not set(expected) <= set(line.split()):
+            errors.append(f"pages.yml: the '{code}' build needs {', '.join(expected)}")
+    # The switcher relies on identical page paths; only a page-list comparison proves it in CI.
+    if len(codes) > 1 and not re.search(r"^\s*diff <\(", text, re.M):
+        errors.append("pages.yml: the step comparing the pages of each language is missing")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("source", type=Path)
     parser.add_argument("--repo", type=Path, help="repository root; also checks dependencies and workflow")
+    parser.add_argument("--require-languages", default="", metavar="CODES",
+                        help="comma-separated languages the site must offer, for example en,fr")
     args = parser.parse_args()
     source = args.source.resolve()
     if not source.is_dir():
         parser.error(f"{source} is not a folder")
 
-    check_conf(source)
+    settings = check_conf(source)
     check_pages(source)
     check_assets(source)
+    check_languages(source, settings, [c for c in args.require_languages.split(",") if c])
     if args.repo:
-        check_build_inputs(source, args.repo.resolve())
+        check_build_inputs(source, args.repo.resolve(), site_languages(settings))
 
     for message in errors:
         print(f"ERROR   {message}")

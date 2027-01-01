@@ -1,5 +1,6 @@
 project = "{{PROJECT_NAME}}"
 author = "{{AUTHOR}}"
+copyright = "{{AUTHOR}}"
 language = "{{LANG}}"
 
 extensions = [
@@ -12,7 +13,11 @@ source_suffix = {
     ".md": "markdown",
 }
 
-exclude_patterns = ["_build"]
+exclude_patterns = ["_build", "_i18n"]
+# Public Pages site: the first language is `language` above and is served at the root.
+# Single-language site: delete these two lines and the "announcement" option.
+templates_path = ["_templates"]
+html_context = {"languages": [("{{LANG}}", "{{LANG_NAME}}"), ("{{OTHER_LANG}}", "{{OTHER_LANG_NAME}}")]}
 myst_title_to_header = True
 myst_heading_anchors = 3
 myst_enable_extensions = ["colon_fence"]
@@ -27,6 +32,8 @@ html_css_files = ["custom.css"]
 html_theme_options = {
     "navigation_with_keys": True,
     "sidebar_hide_name": False,
+    # Replaced by _templates/page.html with the language switcher.
+    "announcement": "language-switcher",
     # Edit links: delete the three source_* lines unless the repository is an
     # https:// GitHub, GitLab or Bitbucket URL.
     "source_repository": "{{REPO_URL}}",
