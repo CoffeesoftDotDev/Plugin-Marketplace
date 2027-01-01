@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Read-only structural check of a documentation site against the site model.
 
-Usage: check_site.py <source-dir> [--repo <repo-root>]
+Usage: check_site.py <source-dir> [--repo <repo-root>] [--warn-only]
 English at the source root and a complete French tree in _i18n/fr/ are always required.
-Exit code 1 when an error is found. Standard library only; conf.py is parsed, never executed.
+Exit code 1 when an error is found, 0 with --warn-only. Standard library only; conf.py is parsed,
+never executed.
 """
 
 import argparse
@@ -332,8 +333,10 @@ def check_build_inputs(source: Path, repo: Path, codes: list[str]) -> None:
     if len(builds) != len(codes):
         errors.append(f"pages.yml: expected {len(codes)} sphinx-build command(s), found {len(builds)}")
         return
-    if any("-W" not in line.split() or "--keep-going" not in line.split() for line in builds):
-        errors.append("pages.yml: every build must use -W --keep-going")
+    if any("-W" in line.split() for line in builds):
+        warnings.append("pages.yml: with -W, any Sphinx warning blocks the deployment")
+    if any("-w" not in line.split() for line in builds):
+        errors.append("pages.yml: every build must record its warnings with -w to report them")
     if not {relative, f"{relative}/"} & set(builds[0].split()):
         errors.append(f"pages.yml: the build does not use '{relative}'")
     for code, line in zip(codes[1:], builds[1:]):
@@ -344,8 +347,11 @@ def check_build_inputs(source: Path, repo: Path, codes: list[str]) -> None:
     if not re.search(r"^\s*diff <\(", text, re.M):
         errors.append("pages.yml: the step comparing the pages of each language is missing")
     copy = source / "_checks" / ASSET_CHECK.name
-    if f"{relative}/_checks/{ASSET_CHECK.name}" not in text:
+    calls = [line for line in text.splitlines() if f"{relative}/_checks/{ASSET_CHECK.name}" in line]
+    if not calls:
         errors.append(f"pages.yml: the step running _checks/{ASSET_CHECK.name} is missing")
+    elif any("--warn-only" not in line.split() for line in calls):
+        warnings.append(f"pages.yml: without --warn-only, {ASSET_CHECK.name} blocks the deployment")
     if not copy.is_file() or read(copy) != read(ASSET_CHECK):
         errors.append(f"_checks/{ASSET_CHECK.name} is missing or differs from the skill's script")
 
@@ -354,6 +360,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("source", type=Path)
     parser.add_argument("--repo", type=Path, help="repository root; also checks dependencies and workflow")
+    parser.add_argument("--warn-only", action="store_true", help="report problems as warnings and exit 0")
     args = parser.parse_args()
     source = args.source.resolve()
     if not source.is_dir():
@@ -366,6 +373,9 @@ def main() -> int:
     if args.repo:
         check_build_inputs(source, args.repo.resolve(), site_languages(settings))
 
+    if args.warn_only:
+        warnings[:0] = errors
+        errors.clear()
     for message in errors:
         print(f"ERROR   {message}")
     for message in warnings:

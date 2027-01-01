@@ -45,6 +45,10 @@ Sphinx + Furo + MyST (`colon_fence`, heading anchors level 3) + sphinx-design + 
 
 Without a logo, remove `html_logo`, `html_favicon` and the landing image block. Do not invent one.
 
+## Publishing workflow
+
+Only a site that cannot be built stops a deployment: the English or French build crashes or produces no home page. Missing or untranslated French pages and diagrams, page or image differences between languages, diagram structure differences and Sphinx warnings are reported as annotations and in the run summary, and the job continues, for pull requests too. So `pages.yml` builds without `-W` and runs checks in warn-only mode. This relaxes deployment only: edit and review still require what this model describes.
+
 ## Build dependencies
 
 * Python repository with `pyproject.toml` and `uv.lock` at its root: add a `docs` dependency group with the pins of `templates/requirements.txt`, update the lock, and skip `requirements.txt`.

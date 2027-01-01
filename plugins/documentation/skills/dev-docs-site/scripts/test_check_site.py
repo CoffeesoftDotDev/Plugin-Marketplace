@@ -209,10 +209,21 @@ class CheckLanguagesTest(unittest.TestCase):
             french.write_text("<svg><text>Lancer</text></svg>", encoding="utf-8")
             self.assertEqual(run(), 0)
 
+    def test_warn_only_reports_without_failing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for script in (check_site.ASSET_CHECK, check_site.ASSET_CHECK.with_name("check_site.py")):
+                run = subprocess.run([sys.executable, str(script), "--warn-only", folder],
+                                     capture_output=True, text=True)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertIn("WARNING", run.stdout)
+                self.assertNotIn("ERROR", run.stdout)
+                strict = subprocess.run([sys.executable, str(script), folder], capture_output=True)
+                self.assertEqual(strict.returncode, 1)
+
     def test_workflow_builds_every_language_and_compares_them(self):
-        command = "sphinx-build -W --keep-going -b html"
+        command = 'sphinx-build -w "$LOG" -b html'
         workflow = (
-            "run: python3 docs/_checks/check_translated_assets.py docs\n"
+            "run: python3 docs/_checks/check_translated_assets.py --warn-only docs\n"
             f"run: {command} docs docs/_build/html\n"
             f"run: {command} -c docs -D language=fr docs/_i18n/fr docs/_build/html/fr\n"
             "  diff <(find .) <(cd fr && find .)\n"
@@ -236,6 +247,12 @@ class CheckLanguagesTest(unittest.TestCase):
                 self.assertEqual(len(workflow_errors), len(expected), workflow_errors)
                 for message, fragment in zip(workflow_errors, expected):
                     self.assertIn(fragment, message)
+            path.write_text(workflow.replace("--warn-only ", "").replace('-w "$LOG"', "-W"), encoding="utf-8")
+            check_site.errors.clear()
+            check_site.warnings.clear()
+            check_site.check_build_inputs(repo / "docs", repo, ["en", "fr"])
+            self.assertIn("record its warnings", "\n".join(check_site.errors))
+            self.assertEqual(sum("blocks the deployment" in w for w in check_site.warnings), 2)
             copy.unlink()
             check_site.errors.clear()
             check_site.check_build_inputs(repo / "docs", repo, ["en", "fr"])

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Check that every asset has a translation and that translated diagrams keep the English flow.
 
-Usage: check_translated_assets.py <source-dir>
+Usage: check_translated_assets.py [--warn-only] <source-dir>
 Edit mode copies this file to <source-dir>/_checks/ so that the Pages workflow applies the same
-rule as check_site.py. Exit code 1 when a problem is found. Standard library only.
+rule as check_site.py. Exit code 1 when a problem is found; with --warn-only (the workflow),
+problems are printed as warnings and the exit code is 0. Standard library only.
 """
 
 import posixpath
@@ -75,8 +76,10 @@ def asset_problems(source: Path, tree: Path) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    warn_only = "--warn-only" in argv
+    argv = [a for a in argv if a != "--warn-only"]
     if len(argv) != 1 or not Path(argv[0]).is_dir():
-        print("usage: check_translated_assets.py <source-dir>", file=sys.stderr)
+        print("usage: check_translated_assets.py [--warn-only] <source-dir>", file=sys.stderr)
         return 2
     source = Path(argv[0]).resolve()
     translations = source / "_i18n"
@@ -85,7 +88,9 @@ def main(argv: list[str]) -> int:
     if not (translations / "fr").is_dir():
         problems.insert(0, "_i18n/fr/ is missing")
     for problem in problems:
-        print(f"ERROR   {problem}")
+        print(f"{'WARNING' if warn_only else 'ERROR  '} {problem}")
+    if warn_only:
+        return 0
     print(f"{len(problems)} error(s)")
     return 1 if problems else 0
 

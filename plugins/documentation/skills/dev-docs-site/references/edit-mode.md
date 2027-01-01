@@ -31,7 +31,7 @@ Any other placeholder in a template is content you write from the page map.
 
 Delete the optional blocks named in the template comments (logo, edit links, then the comments themselves). In `pages.yml`, keep the lines of the chosen dependency variant and delete those marked for the other. Match `paths:` to the files that really affect the build. With `publish=none`, create no workflow. If a Pages workflow already publishes something else, do not overwrite it; report the conflict.
 
-Copy `templates/page.html` to `<source>/_templates/page.html`. With `publish=pages`, also copy `scripts/check_translated_assets.py` unchanged to `<source>/_checks/`: the workflow runs it so that a missing or untranslated French diagram blocks the deployment.
+Copy `templates/page.html` to `<source>/_templates/page.html`. With `publish=pages`, also copy `scripts/check_translated_assets.py` unchanged to `<source>/_checks/`: the workflow runs it with `--warn-only` to report missing or untranslated French diagrams without blocking the deployment ([Publishing workflow](site-model.md#publishing-workflow)). Update an existing workflow from this model to the template.
 
 Append `_build/` to `.gitignore` only when nothing there already ignores it.
 
@@ -68,7 +68,7 @@ python <skill-dir>/scripts/check_links.py <temp-dir> --base-url <publication-url
 
 Both scripts require English and French: `check_site.py` checks the two source trees and their assets, `check_links.py` the built page pairs, `<html lang>` and the switch links both ways. Omit `--base-url` for a site that is not published. Follow the shared rules for external checks and link counts. Render any new or changed diagrams in both languages and check each arrow against the implementation.
 
-Fix build warnings and applicable check errors at their source, without changing accepted deviations. Never drop `-W` or add warning suppressions to pass. If the build cannot run (no network, no Python), report it as not verified. Likewise, report project tests or commands you could not run (missing dependencies) as unverified; do not install the project to run them without approval.
+Fix build warnings and applicable check errors at their source, without changing accepted deviations. Never drop `-W` from these local builds or add warning suppressions to pass; the deployment workflow's tolerance does not lower this bar. If the build cannot run (no network, no Python), report it as not verified. Likewise, report project tests or commands you could not run (missing dependencies) as unverified; do not install the project to run them without approval.
 
 Then dispatch a fresh read-only subagent, when available, to follow [review-mode.md](review-mode.md) with `issue=none`; give it the absolute paths of the skill folder and target, the shared rules and the target's rules and accepted deviations, including module placement. Otherwise follow it yourself and say the review was not independent. Verify the findings, fix the confirmed ones once, and rebuild.
 
